@@ -7,7 +7,7 @@
 #include <map>
 #include <mutex>
 
-namespace dbc_utils {   
+namespace dbc_utils {
 
 /**
  * @brief The concept creates a type template which requires a static parameter which
@@ -56,78 +56,78 @@ public:
    * @brief The method subscribes the user to a specific message. When it arrives, the
    * passed callback function is called
    */
-  template <TypeWithID Msg> void SubscribeToMsg(std::function<void(const Msg &)> callback);
+  template <TypeWithID Msg> void subscribeToMsg(std::function<void(const Msg &)> callback);
 
   /**
    * @brief Method that ultimately decodes the CAN/CANFd frame and calls
    * the respective callback if present
    */
-  void HandleCANFrame(uint32_t id, uint32_t data_size, uint8_t *data, uint64_t stamp);
+  void handleCANFrame(uint32_t id, uint32_t data_size, uint8_t *data, uint64_t stamp);
 
 private:
   // Callback function map + mutex
-  std::map<uint32_t, std::function<void(uint32_t, uint8_t *, uint64_t)>> callback_map_;
-  std::mutex callback_mutex_;
+  std::map<uint32_t, std::function<void(uint32_t, uint8_t *, uint64_t)>> m_callback_map;
+  std::mutex m_callback_mutex;
 };
 
 template <CodegenClassType CodegenClass>
 DBCSubscriber<CodegenClass>::DBCSubscriber()
-    : callback_map_{} {}
+    : m_callback_map{} {}
 
 template <CodegenClassType CodegenClass>
 template <TypeWithID Msg>
-void DBCSubscriber<CodegenClass>::SubscribeToMsg(std::function<void(const Msg &)> callback) {
+void DBCSubscriber<CodegenClass>::subscribeToMsg(std::function<void(const Msg &)> p_callback) {
   // Lock the subscription mutex to add the subscription callback
-  std::lock_guard<std::mutex> l(callback_mutex_);
+  std::lock_guard<std::mutex> l(m_callback_mutex);
 
   // If callback is not valid, terminate
-  if (!callback)
+  if (!p_callback)
     return;
 
   // If subscription already present, terminate
-  if (callback_map_.find(Msg::id) != callback_map_.end())
+  if (m_callback_map.find(Msg::id) != m_callback_map.end())
     return;
 
   // Add the new callback to the map
-  callback_map_.insert({ Msg::id, [=](uint32_t data_size, uint8_t *data, uint64_t stamp) {
-                          // Avoid mismatch between the actual buffer data size and
-                          // the Msg expected one. This way a potential buffer overflow is avoided
-                          if (data_size < Msg::encoded_data_size)
-                            return;
+  m_callback_map.insert({ Msg::id, [=](uint32_t data_size, uint8_t *data, uint64_t stamp) {
+                           // Avoid mismatch between the actual buffer data size and
+                           // the Msg expected one. This way a potential buffer overflow is avoided
+                           if (data_size < Msg::encoded_data_size)
+                             return;
 
-                          // Decode the CAN data with the codegen. The template keyword
-                          // tells the compiler that this static member is a templated function
-                          // and to not threat the <Msg> as < the math operator
-                          Msg result          = CodegenClass::template decodeFromMsg<Msg>(data);
-                          result.rx_timestamp = stamp;
+                           // Decode the CAN data with the codegen. The template keyword
+                           // tells the compiler that this static member is a templated function
+                           // and to not threat the <Msg> as < the math operator
+                           Msg result          = CodegenClass::template decodeFromMsg<Msg>(data);
+                           result.rx_timestamp = stamp;
 
-                          // Call the parameter callback
-                          callback(result);
-                        } });
+                           // Call the parameter callback
+                           p_callback(result);
+                         } });
 }
 
 template <CodegenClassType CodegenClass>
-void DBCSubscriber<CodegenClass>::HandleCANFrame(uint32_t id, uint32_t data_size, uint8_t *data, uint64_t stamp) {
+void DBCSubscriber<CodegenClass>::handleCANFrame(uint32_t p_id, uint32_t p_data_size, uint8_t *p_data, uint64_t p_stamp) {
   // Create the actual callback to launch
   std::function<void(uint32_t, uint8_t *, uint64_t)> callback;
 
   // Lock the map mutex and verify that the callback function exists
   {
-    std::lock_guard<std::mutex> l(callback_mutex_);
+    std::lock_guard<std::mutex> l(m_callback_mutex);
 
     // Check if the callback if the user is subscribed to this message id
-    auto callback_map_entry = callback_map_.find(id);
-    if (callback_map_entry == callback_map_.end())
+    auto m_callback_map_entr = m_callback_map.find(p_id);
+    if (m_callback_map_entr == m_callback_map.end())
       return;
 
     // Copy the callback to avoid race conditions while calling the function
-    callback = callback_map_entry->second;
+    callback = m_callback_map_entr->second;
   }
 
   // Call the user callback outside of mutex lock to avoid potential deadlocks and
   // to avoid locking the mutex for too much time
   try {
-    callback(data_size, data, stamp);
+    callback(p_data_size, p_data, p_stamp);
   } catch (std::exception &e) {
     std::cerr << "[DBCSubscriber] The user callback on CAN message ID(" << id << ") threw the following exception: " << e.what() << std::endl;
   } catch (...) {
