@@ -1,8 +1,10 @@
 # DBC Codegen
 
-The project supplies python3 scripts that turn a CAN database file (`.dbc`) into a C++20 header with a typed structure for each message and helper methods to encode and decode CAN and CAN FD payloads. A second program produces Catch2 unit tests that encode signal values, decode the resulting frames, and compare the results with the inputs. The tests also exercise edge cases such as multiplexed signals and floating-point NaNs.
+The <b>DBC Codegen</b> project supplies python3 scripts that turn a CAN database file (`.dbc`) into a standalone C++20 header with typed structure and encoding/decoding CAN/CAN-FD frames methods. 
 
-Writing a CAN interface by hand means copying bit positions, byte order, signedness, scaling factors, and offsets from the DBC into code. A single misplaced bit or incorrect offset can change the meaning of a signal. Generating the helpers from the DBC reduces those transcription errors and lets you regenerate the interface when the specification changes.
+Every message and every field can be <b>automatically tested</b> with the usage of a second script that produces Catch2 unit tests that encode signal values, decode the resulting frames, and compare the results with the inputs. The tests also exercise edge cases such as multiplexed signals and floating-point NaNs.
+
+Writing a CAN interface by hand means copying bit positions, byte order, sign, scaling factors, and offsets from the DBC into code. A single misplaced bit or incorrect offset can change the meaning of a signal. Generating the helpers from the DBC reduces those transcription errors and lets you regenerate the interface when the specification changes.
 
 ## Software requirements
 
