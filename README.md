@@ -8,11 +8,13 @@ Writing a CAN interface by hand means copying bit positions, byte order, sign, s
 
 ## Software Requirements
 
-| Task | Requirements |
+| Requirements | Task |
 | --- | --- |
-| Generate and compile the header and test sources | Python 3, `clang-format`, Catch2 v3 for unit testing|
-| Compile the generated C++ or the subscriber example | A C++20 compiler targeting a little-endian platform |
-| Compile the optional ROS2 helpers | A ROS2 environment providing `can_msgs/msg/frame.hpp` and `can_fd_msgs/msg/can_fd_ready_frame.hpp` |
+| [Python 3](https://www.python.org/) | Run the scripts to generate code and unit tests from the DBC file|
+| [Clang Format](https://clang.llvm.org/docs/ClangFormat.html) | Tool needed used by the scripts to format in clean way the output C++ files for debugging and human readability purposes |
+| [Catch2 V3](https://github.com/catchorg/catch2) | Testing engine used by the code generated unit tests |
+| GCC | A C++20 compiler targeting a little-endian platform |
+| (Optional) [ROS2](https://www.ros.org/) | A ROS2 environment providing `can_msgs/msg/frame.hpp` and `can_fd_msgs/msg/can_fd_ready_frame.hpp` |
 
 ## Usage
 
