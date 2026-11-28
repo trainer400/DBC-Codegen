@@ -102,7 +102,7 @@ def parseMsgFields(dbc_file, dbc: dict):
                 field["length"] = int(
                     split[3 + multiplex_signal].split("|")[1].split("@")[0])
                 # If 1 little-endian (Intel), If 0 big endian
-                field["endiannes"] = int(
+                field["endianness"] = int(
                     split[3 + multiplex_signal].split("@")[1][0])
                 field["sign"] = split[3 + multiplex_signal][-1]
                 field["scale"] = float(
@@ -128,7 +128,7 @@ def parseMsgFields(dbc_file, dbc: dict):
                 # But since the bytes are inverted, the counter is not expressing the actual first bit of data that is
                 # encountered but the actual bit 0. So if the bit count (big endian) goes like: 7 6 5 4 3 2 1 0, the start
                 # bit references the bit 0 instead of the bit 7.
-                if field["endiannes"] == 0:
+                if field["endianness"] == 0:
                     start_bit = field["start_bit"]
                     field["start_bit"] = (start_bit // 8) * \
                         8 + (8 - start_bit % 8) - 1
@@ -141,9 +141,9 @@ def parseMsgFields(dbc_file, dbc: dict):
                     print_colored(f"[Parser] Invalid start bit {field_name} ({current_msg_name}): {field["start_bit"]}", Color.YELLOW, True)
                     continue
 
-                if field["endiannes"] != 0 and field["endiannes"] != 1:
+                if field["endianness"] != 0 and field["endianness"] != 1:
                     print_colored(
-                        f"[Parser] Invalid endiannes {field_name} ({current_msg_name}): {field['endiannes']}, skipping!", Color.YELLOW, True)
+                        f"[Parser] Invalid endianness {field_name} ({current_msg_name}): {field['endianness']}, skipping!", Color.YELLOW, True)
                     continue
 
                 if field["length"] > 64 or field["length"] == 0:

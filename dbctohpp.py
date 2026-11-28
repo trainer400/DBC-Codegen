@@ -1,10 +1,8 @@
 import argparse
-from enum import Enum
 import os
 import subprocess
 import sys
 import dbcutils
-import hashlib
 from dbcutils import print_colored, Color, ComputeSha256
 
 
@@ -17,12 +15,16 @@ def parseArguments() -> dict:
     parser.add_argument('name', type=str, help='Output class name')
     parser.add_argument(
         'out', type=str, help='Output file path (.hpp file name)')
+    parser.add_argument(
+        '--ros2', dest='include_ros2', action='store_true',
+        help='Include ROS 2 message headers and encoding methods')
     args = parser.parse_args()
 
     result = {}
     result["input_file"] = str(getattr(args, 'in'))
     result["class_name"] = str(getattr(args, 'name'))
     result["output_file"] = str(getattr(args, 'out'))
+    result["include_ros2"] = args.include_ros2
 
     # Add the current working directory to the path if the path is relative
     current_working_directory = os.getcwd()
@@ -97,8 +99,8 @@ def addNamespace(code: str, namespace_name: str) -> str:
     return "namespace " + namespace_name + " {\n\n" + code + "\n\n}"
 
 
-def addIncludes(code: str) -> str:
-    return '''#pragma once
+def addIncludes(code: str, include_ros2: bool = False) -> str:
+    includes = '''#pragma once
     #include <cstdint>
     #include <stdexcept>
     #include <cmath>
@@ -106,9 +108,14 @@ def addIncludes(code: str) -> str:
     #include <array>
     #include <optional>
     #include <map>
-    #include <bit>
-    #include <can_msgs/msg/frame.hpp>
-    #include <can_fd_msgs/msg/can_fd_ready_frame.hpp>\n\n''' + code
+    #include <bit>\n'''
+
+    # Add ros2 headers only if required
+    if include_ros2:
+        includes += '''#include <can_msgs/msg/frame.hpp>
+    #include <can_fd_msgs/msg/can_fd_ready_frame.hpp>'''
+
+    return includes + "\n" + code
 
 
 def addEnum(code: str, msg: dict, field) -> str:
@@ -232,13 +239,13 @@ def addConversionMethod(code: str, msg_name: str, msg: dict) -> str:
 
         # Little-endian: take the data vector, convert it to a uint64_t variable and (shift + and)
         # it to reach the desired value.
-        # Big-endian: before adjusting, invert the endiannes and only then (shift + and) it
+        # Big-endian: before adjusting, invert the endianness and only then (shift + and) it
         # to reach the desired value (the starting bit = total_length_bit - (field_length_bit + starting_bit)).
         # To compute the shift, consider that the bit numbering when big-endian is [7, 6, 5, 4, 3, 2, 1, 0], compared to
         # little-endian [0, 1, 2, 3, 4, 5, 6, 7].
-        if field["endiannes"] == 1:  # Little endian
+        if field["endianness"] == 1:  # Little endian
             code += f"data_res = ((data >> {field['start_bit']}) & {2**field['length'] - 1}u);\n"
-        elif field["endiannes"] == 0:  # Big endian
+        elif field["endianness"] == 0:  # Big endian
             code += f"data_res = ((data_rev >> {64 - (field['start_bit'] + field['length'])}) & {2**field['length'] - 1}u);\n"
 
         # If declared float, extract the value directly by copying the data
@@ -249,7 +256,7 @@ def addConversionMethod(code: str, msg_name: str, msg: dict) -> str:
             code += f"std::memcpy(&double_result_memcpy, &data_res, sizeof(double));\n"
             code += f"result.{field_name} = double_result_memcpy;\n"
         else:
-            # In case needed (if the number is expresed with two's complement), extend the sign bit when shifting
+            # In case needed (if the number is expressed with two's complement), extend the sign bit when shifting
             if field["sign"] == "-":
                 to_be_assigned_value = f"((std::bit_cast<int64_t>(data_res) << {64 - field['length']}) >> {64 - field['length']}) * {field['scale']} + {field['offset']}"
             else:
@@ -337,9 +344,9 @@ def addEncodingMethod(code: str, msg_name: str, msg: dict) -> str:
             code += f"double_result_memcpy = {field_value_ref};\n"
             code += f"std::memcpy(&field_data, &double_result_memcpy, sizeof(double));\n"
 
-        if field["endiannes"] == 1:  # Little endian
+        if field["endianness"] == 1:  # Little endian
             code += f"result_data |= (field_data << {field['start_bit']});\n"
-        elif field["endiannes"] == 0:  # Big endian
+        elif field["endianness"] == 0:  # Big endian
             code += f"field_data = (field_data << {64 - (field['start_bit'] + field['length'])});\n"
             code += f"swap_endian(&field_data, sizeof(field_data));\n"
             code += f"result_data |= field_data;\n"
@@ -439,7 +446,7 @@ def addConversionMethodFD(code: str, msg_name: str, msg: dict) -> str:
         if (msg["length"] - cut_byte) > 8 and field["length"] > 56:
             # Data extension could be needed as the field is > 56 bits.
             # In this branch, the cut_byte is guaranteed to be near the data (not overwritten by the min function).
-            if field["endiannes"] == 1:
+            if field["endianness"] == 1:
                 code += f"std::memcpy(&data, can_msg + {cut_byte}, sizeof(data));\n"
                 code += f"data_next = *(can_msg + {cut_byte + 8});\n"
 
@@ -448,7 +455,7 @@ def addConversionMethodFD(code: str, msg_name: str, msg: dict) -> str:
                 if (alignment_shift != 0):
                     code += f"data = (data >> {alignment_shift}) | (static_cast<uint64_t>(data_next) << {64 - alignment_shift});\n"
                 code += f"data_res = (data & {2**field['length'] - 1}u);\n"
-            elif field["endiannes"] == 0:
+            elif field["endianness"] == 0:
                 cut_byte_rev = msg["length"] - (cut_byte + 8)
                 code += f"std::memcpy(&data, data_rev + {cut_byte_rev}, sizeof(data));\n"
                 code += f"data_next = *(data_rev + {cut_byte_rev - 1});\n"
@@ -461,11 +468,11 @@ def addConversionMethodFD(code: str, msg_name: str, msg: dict) -> str:
             start_bit_rel = field["start_bit"] - cut_byte * 8
 
             # The field is smaller than the data variable (or the message is at its end).
-            # Therefore no data extension is neeeded
-            if field["endiannes"] == 1:
+            # Therefore no data extension is needed
+            if field["endianness"] == 1:
                 code += f"std::memcpy(&data, can_msg + {cut_byte}, sizeof(data));\n"
                 code += f"data_res = ((data >> {start_bit_rel}) & {2**field['length'] - 1}u);\n"
-            elif field["endiannes"] == 0:
+            elif field["endianness"] == 0:
                 cut_byte_rev = msg["length"] - (cut_byte + 8)
                 code += f"std::memcpy(&data, data_rev + {cut_byte_rev}, sizeof(data));\n"
 
@@ -480,7 +487,7 @@ def addConversionMethodFD(code: str, msg_name: str, msg: dict) -> str:
             code += f"std::memcpy(&double_result_memcpy, &data_res, sizeof(double));\n"
             code += f"result.{field_name} = double_result_memcpy;\n"
         else:
-            # In case needed (if the number is expresed with two's complement), extend the sign bit when shifting
+            # In case needed (if the number is expressed with two's complement), extend the sign bit when shifting
             if field["sign"] == "-":
                 to_be_assigned_value = f"((std::bit_cast<int64_t>(data_res) << {64 - field['length']}) >> {64 - field['length']}) * {field['scale']} + {field['offset']}"
             else:
@@ -588,7 +595,7 @@ def addEncodingMethodFd(code: str, msg_name: str, msg: dict) -> str:
 
         # Check if the field needs the data extension variable
         if (msg["length"] - cut_byte) > 8 and field["length"] > 56:
-            if field["endiannes"] == 1:
+            if field["endianness"] == 1:
                 # Get the last byte inside the data next
                 code += f"std::memcpy(&result_data, result.data() + {cut_byte}, sizeof(result_data));\n"
                 code += f"result_data_next = result.data() + {cut_byte + 8};\n"
@@ -599,7 +606,7 @@ def addEncodingMethodFd(code: str, msg_name: str, msg: dict) -> str:
                 if (alignment_shift != 0):
                     code += f"*result_data_next |= data_next >> {8 - alignment_shift};\n"
                 code += f"std::memcpy(result.data() + {cut_byte}, &result_data, sizeof(result_data));\n"
-            elif field["endiannes"] == 0:
+            elif field["endianness"] == 0:
                 code += f"std::memcpy(&result_data, result.data() + {cut_byte}, sizeof(result_data));\n"
                 code += f"result_data_next = result.data() + {cut_byte + 8};\n"
                 code += f"data_next = field_data & 0xFF;\n"
@@ -615,11 +622,11 @@ def addEncodingMethodFd(code: str, msg_name: str, msg: dict) -> str:
             # Relative start bit with respect to the cut_byte position
             start_bit_rel = field["start_bit"] - cut_byte * 8
 
-            if field["endiannes"] == 1:
+            if field["endianness"] == 1:
                 code += f"std::memcpy(&result_data, result.data() + {cut_byte}, sizeof(result_data));\n"
                 code += f"result_data |= (field_data << {start_bit_rel});\n"
                 code += f"std::memcpy(result.data() + {cut_byte}, &result_data, sizeof(result_data));\n"
-            elif field["endiannes"] == 0:
+            elif field["endianness"] == 0:
                 code += f"std::memcpy(&result_data, result.data() + {cut_byte}, sizeof(result_data));\n"
                 code += f"field_data = (field_data << {64 - (start_bit_rel + field['length'])});\n"
                 code += f"swap_endian(&field_data, sizeof(field_data));\n"
@@ -669,9 +676,9 @@ def addEncodingMethodFdROS(code: str, msg_name: str, msg: dict) -> str:
     return code
 
 
-def addSwapEndiannesFunction(code: str) -> str:
+def addSwapEndiannessFunction(code: str) -> str:
     code += '''
-    // Function to swap endiannes of every object
+    // Function to swap endianness of every object
     static inline void swap_endian(void * data, uint8_t byte_length){
         uint8_t * ref = reinterpret_cast<uint8_t*>(data);
         for (size_t k = 0; k < byte_length / 2; k++){
@@ -711,7 +718,7 @@ def addMsgsEnum(code: str, dbc: dict) -> str:
     return code
 
 
-def buildHppFile(dbc: dict, class_name: str) -> str:
+def buildHppFile(dbc: dict, class_name: str, include_ros2: bool = False) -> str:
     output_string = ""
 
     # Add the an enum which maps the message name with its id
@@ -721,7 +728,7 @@ def buildHppFile(dbc: dict, class_name: str) -> str:
     output_string = addDefaultDecodingFunction(output_string)
 
     # Add the swap endian function
-    output_string = addSwapEndiannesFunction(output_string)
+    output_string = addSwapEndiannessFunction(output_string)
 
     # For every data message, create the struct
     for msg in dbc:
@@ -731,12 +738,19 @@ def buildHppFile(dbc: dict, class_name: str) -> str:
             # expects 8 bytes data (even for lengths < 8 bytes).
             output_string = addConversionMethod(output_string, msg, dbc[msg])
             output_string = addEncodingMethod(output_string, msg, dbc[msg])
-            output_string = addEncodingMethodROS(output_string, msg, dbc[msg])
+
+            # Add the ros2 utilities only if requested by the user
+            if include_ros2:
+                output_string = addEncodingMethodROS(
+                    output_string, msg, dbc[msg])
         else:
             output_string = addConversionMethodFD(output_string, msg, dbc[msg])
             output_string = addEncodingMethodFd(output_string, msg, dbc[msg])
-            output_string = addEncodingMethodFdROS(
-                output_string, msg, dbc[msg])
+
+            # Add the ros2 utilities only if requested by the user
+            if include_ros2:
+                output_string = addEncodingMethodFdROS(
+                    output_string, msg, dbc[msg])
 
     # Add the wrapping class
     output_string = addWrappingClass(output_string, class_name)
@@ -750,7 +764,7 @@ def buildHppFile(dbc: dict, class_name: str) -> str:
     output_string = addNamespace(output_string, "dbc_codegen")
 
     # Add the include directives
-    output_string = addIncludes(output_string)
+    output_string = addIncludes(output_string, include_ros2)
 
     return output_string
 
@@ -758,7 +772,7 @@ def buildHppFile(dbc: dict, class_name: str) -> str:
 def writeHppFile(args: dict, output_hpp: str):
     temp_filename = args["output_file"] + ".temp"
 
-    # Create teh paretns directory if not found
+    # Create the parents directory if not found
     os.makedirs(os.path.dirname(args["output_file"]), exist_ok=True)
 
     # Open the output temp file
@@ -805,7 +819,7 @@ if __name__ == "__main__":
     dbc = parseDBC(args)
 
     # Build the final hpp file
-    output_hpp = buildHppFile(dbc, args["class_name"])
+    output_hpp = buildHppFile(dbc, args["class_name"], args["include_ros2"])
 
     # Write the hpp to the output file
     writeHppFile(args, output_hpp)
