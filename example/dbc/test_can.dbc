@@ -1,0 +1,122 @@
+VERSION ""
+
+
+NS_ :
+    NS_DESC_
+    CM_
+    BA_DEF_
+    BA_
+    VAL_
+    CAT_DEF_
+    CAT_
+    FILTER
+    BA_DEF_DEF_
+    EV_DATA_
+    ENVVAR_DATA_
+    SGTYPE_
+    SGTYPE_VAL_
+    BA_DEF_SGTYPE_
+    BA_SGTYPE_
+    SIG_TYPE_REF_
+    VAL_TABLE_
+    SIG_GROUP_
+    SIG_VALTYPE_
+    SIGTYPE_VALTYPE_
+    BO_TX_BU_
+    BA_DEF_REL_
+    BA_REL_
+    BA_DEF_DEF_REL_
+    BU_SG_REL_
+    BU_EV_REL_
+    BU_BO_REL_
+    SG_MUL_VAL_
+
+BS_: 
+BU_: 
+BO_ 1 TEST_CAN_LE: 4 Vector__XXX
+   SG_ FIELD_8_BIT_UNSIGNED : 0|8@1+ (1,0) [0|0] "" Vector__XXX
+   SG_ FIELD_8_BIT_SIGNED : 8|8@1- (1,0) [0|0] "" Vector__XXX
+   SG_ FIELD_8_BIT_FLOAT_UNSIGNED : 16|8@1+ (-1.2,10) [0|0] "" Vector__XXX
+   SG_ FIELD_8_BIT_FLOAT_SIGNED : 24|8@1- (1.2,10) [0|0] "" Vector__XXX
+
+BO_ 2 TEST_CAN_BE: 5 Vector__XXX
+   SG_ FIELD_8_BIT_UNSIGNED : 7|8@0+ (1,0) [0|0] "" Vector__XXX
+   SG_ FIELD_8_BIT_SIGNED : 15|8@0- (1,0) [0|0] "" Vector__XXX
+   SG_ FIELD_8_BIT_FLOAT_UNSIGNED : 23|8@0+ (-1.2,10) [0|0] "" Vector__XXX
+   SG_ FIELD_8_BIT_FLOAT_SIGNED : 31|8@0- (1.2,10) [0|0] "" Vector__XXX
+
+BO_ 3 TEST_CAN_LE_VAR_LENGTH: 8 Vector__XXX
+   SG_ FIELD_1 : 24|7@1+ (1,0) [0|127] "uint" Vector__XXX
+   SG_ FIELD_2 : 31|5@1+ (1,0) [0|31] "uint" Vector__XXX
+   SG_ FIELD_3 : 36|10@1+ (1,0) [0|1023] "uint" Vector__XXX
+   SG_ FIELD_4 : 0|7@1+ (1,0) [0|127] "uint" Vector__XXX
+   SG_ FIELD_5 : 7|5@1+ (1,0) [0|31] "uint" Vector__XXX
+   SG_ FIELD_6 : 12|10@1+ (1,0) [0|1023] "uint" Vector__XXX
+
+BO_ 4 TEST_CAN_BE_VAR_LENGTH: 8 Vector__XXX
+   SG_ FIELD_1 : 31|7@0+ (1,0) [0|127] "uint" Vector__XXX
+   SG_ FIELD_2 : 24|5@0+ (1,0) [0|31] "uint" Vector__XXX
+   SG_ FIELD_3 : 35|10@0+ (1,0) [0|1023] "uint" Vector__XXX
+   SG_ FIELD_4 : 7|7@0+ (1,0) [0|127] "uint" Vector__XXX
+   SG_ FIELD_5 : 0|5@0+ (1,0) [0|31] "uint" Vector__XXX
+   SG_ FIELD_6 : 11|10@0+ (1,0) [0|1023] "uint" Vector__XXX
+
+BO_ 5 TEST_CAN_FD_NO_EXTRA_BYTE: 32 Vector__XXX
+   SG_ FIELD_1 : 0|32@1+ (1,0) [0|1] "" Vector__XXX
+   SG_ FIELD_2 : 39|32@0+ (1,0) [0|1] "" Vector__XXX
+   SG_ FIELD_3 : 70|24@1+ (1,0) [0|1] "" Vector__XXX
+   SG_ FIELD_4 : 109|24@0+ (1,0) [0|1] "" Vector__XXX
+   SG_ FIELD_5 : 203|16@1+ (1,0) [0|1] "" Vector__XXX
+   SG_ FIELD_6 : 229|16@0+ (1,0) [0|1] "" Vector__XXX
+
+BO_ 6 TEST_CAN_FD_EXTRA_BYTE: 64 Vector__XXX
+   SG_ FIELD_1 : 0|64@1+ (1,0) [0|1] "" Vector__XXX
+   SG_ FIELD_2 : 71|64@0+ (1,0) [0|1] "" Vector__XXX
+   SG_ FIELD_3 : 131|64@1+ (1,0) [0|1] "" Vector__XXX
+   SG_ FIELD_4 : 207|64@0+ (1,0) [0|1] "" Vector__XXX
+   SG_ FIELD_5 : 266|64@1+ (1,0) [0|1] "" Vector__XXX
+   SG_ FIELD_6 : 341|64@0+ (1,0) [0|1] "" Vector__XXX
+   SG_ FIELD_7 : 434|64@0+ (1,0) [0|1] "" Vector__XXX
+
+BO_ 7 TEST_CAN_FD_GENERAL_PURPOSE: 64 Vector__XXX
+   SG_ FIELD_1_FLOAT : 5|32@0+ (2.5,10) [0|1] "" Vector__XXX
+   SG_ FIELD_2_BOOL : 34|1@1+ (1,0) [0|1] "" Vector__XXX
+   SG_ FIELD_3_DOUBLE : 53|64@0+ (2.5,10) [0|1] "" Vector__XXX
+   SG_ FIELD_4_SIGNED_INT : 116|24@0+ (1,0) [0|1] "" Vector__XXX
+   SG_ FIELD_5_SIGNED_INT2 : 139|24@0- (1,0) [0|1] "" Vector__XXX
+   SG_ FIELD_6_SIGNED_INT_60 : 163|60@0- (1,0) [0|1] "" Vector__XXX
+   SG_ FIELD_7_SIGNED_INT_60_LE : 225|60@1- (1,0) [0|1] "" Vector__XXX
+   SG_ FIELD_8_SIGNED_INT_59_BE : 441|59@0- (1,0) [0|1] "" Vector__XXX
+   SG_ FIELD_9_BOOL : 505|1@0+ (1,0) [0|1] "" Vector__XXX
+
+BO_ 8 TEST_CAN_MULTIPLEX: 8 Vector__XXX
+   SG_ FIELD_2_MULTIPLEXED m1 : 27|31@0+ (1,0) [0|1] "" Vector__XXX
+   SG_ FIELD_3_MULTIPLEXED m2 : 27|31@1+ (1,0) [0|1] "" Vector__XXX
+   SG_ FIELD_1_MULTIPLEXOR M : 6|4@0+ (1,0) [0|1] "" Vector__XXX
+
+BO_ 9 TEST_CAN_DIRECT_FLOAT: 8 Vector__XXX
+   SG_ FLOAT : 2|32@0- (1,0) [0|1] "" Vector__XXX
+
+BO_ 10 TEST_CAN_FD_DIRECT_FLOAT: 32 Vector__XXX
+   SG_ FLOAT : 1|32@0- (1,0) [0|1] "" Vector__XXX
+   SG_ DOUBLE : 59|64@1- (1,0) [0|1] "" Vector__XXX
+
+BO_ 11 TEST_CAN_FD_DIRECT_FLOAT_MUX: 32 Vector__XXX
+   SG_ FLOAT m10 : 1|32@0- (1,0) [0|1] "" Vector__XXX
+   SG_ DOUBLE m14 : 5|64@1- (1,0) [0|1] "" Vector__XXX
+   SG_ MULTIPLEXOR M : 93|4@0+ (1,0) [0|1] "" Vector__XXX
+
+BA_DEF_ BO_ "GenMsgBackgroundColor" STRING ;
+BA_DEF_ BO_ "GenMsgForegroundColor" STRING ;
+BA_DEF_ BO_ "matchingcriteria" INT 0 0;
+BA_DEF_ BO_ "filterlabeling" INT 0 0;
+BA_DEF_DEF_ "GenMsgBackgroundColor" "#ffffff";
+BA_DEF_DEF_ "GenMsgForegroundColor" "#000000";
+BA_DEF_DEF_ "matchingcriteria" 0;
+BA_DEF_DEF_ "filterlabeling" 0;
+
+SIG_VALTYPE_ 9 FLOAT : 1;
+SIG_VALTYPE_ 10 FLOAT : 1;
+SIG_VALTYPE_ 10 DOUBLE : 2;
+SIG_VALTYPE_ 11 FLOAT : 1;
+SIG_VALTYPE_ 11 DOUBLE : 2;
