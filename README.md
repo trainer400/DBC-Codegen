@@ -6,7 +6,7 @@ Every message and every field can be <b>automatically tested</b> with the usage 
 
 Writing a CAN interface by hand means copying bit positions, byte order, sign, scaling factors, and offsets from the DBC into code. A single misplaced bit or incorrect offset can change the meaning of a signal. Generating the helpers from the DBC reduces those transcription errors and lets you regenerate the interface when the specification changes.
 
-## Software requirements
+## Software Requirements
 
 | Task | Requirements |
 | --- | --- |
@@ -16,16 +16,25 @@ Writing a CAN interface by hand means copying bit positions, byte order, sign, s
 
 ## Usage
 
-From the repository root, generate a header and its unit tests using the included DBC file.
+### Generate Code From DBC
+
+Use `dbctohpp.py` to turn your DBC file into a C++ header. This example uses the DBC included in the repository:
 
 ```sh
 python3 dbctohpp.py example/dbc/test_can.dbc TestCan example/codegen/dbc_codegen/test_can.hpp
+```
+
+The arguments are the DBC path, the C++ class name, and the output header path. Add `--ros2` if you also need ROS2 frame encoders.
+
+### Generate Unit Tests
+
+Use `dbctotests.py` with the same DBC file and class name:
+
+```sh
 python3 dbctotests.py example/dbc/test_can.dbc test_can TestCan example/codegen/test_can_tests.cpp
 ```
 
-For your own DBC, replace the input path in both commands. `TestCan` names the generated C++ class, and `test_can` tells the test generator to include `<dbc_codegen/test_can.hpp>`.
-
-Both commands generate standalone C++ by default. To generate ROS2 frame encoders and their tests, append `--ros2` to both commands and compile with the ROS2 message dependencies above.
+The second argument, `test_can`, is the header name without `.hpp`. It tells the tests to include `<dbc_codegen/test_can.hpp>`. The last argument is the output path for the Catch2 test source. If you generated ROS2 encoders, add `--ros2` here to test them too.
 
 ## Build Example
 
