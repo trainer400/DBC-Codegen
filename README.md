@@ -50,3 +50,9 @@ make clean            # Remove generated files and executables from example/code
 ```
 
 The [subscriber example](example/dbc_subscriber.cpp) registers a callback, decodes a simulated `TEST_CAN_FD_GENERAL_PURPOSE` frame, and prints its timestamp and signal values. It runs without CAN hardware or ROS2.
+
+## Acknowledgements
+
+The **PoliMOVE Autonomous Racing Team** is a research team at Politecnico di Milano. Its researchers develop the software that drives autonomous race cars in international competitions. On the track, the software must determine where the car is, choose a path, control the car at racing speeds and perceive opponents. Bringing those pieces together gives the team a way to test autonomous driving research on real vehicles and challenging environments.
+
+I wrote DBC Codegen tools during my time with PoliMOVE. I wanted us to be able to turn DBC definitions directly into C++ and regenerate the code whenever a signal changed, reducing the possibility of human errors and enabling fast and precise tests. I’m grateful and proud to have contributed this part of the team’s work.
