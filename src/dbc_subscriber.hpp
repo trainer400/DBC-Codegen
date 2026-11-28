@@ -58,13 +58,13 @@ public:
    */
   template <TypeWithID Msg> void SubscribeToMsg(std::function<void(const Msg &)> callback);
 
-private:
   /**
    * @brief Method that ultimately decodes the CAN/CANFd frame and calls
    * the respective callback if present
    */
   void HandleCANFrame(uint32_t id, uint32_t data_size, uint8_t *data, uint64_t stamp);
 
+private:
   // Callback function map + mutex
   std::map<uint32_t, std::function<void(uint32_t, uint8_t *, uint64_t)>> callback_map_;
   std::mutex callback_mutex_;
