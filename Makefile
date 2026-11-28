@@ -7,9 +7,11 @@ SOURCE := $(OUT)/test_can_tests.cpp
 TESTS := $(OUT)/test_can_tests
 SUBSCRIBER_TEST := $(OUT)/dbc_subscriber
 
-.PHONY: tests subscriber_test clean
+.PHONY: tests generate subscriber_test clean
 tests: $(TESTS)
 	./$(TESTS)
+
+generate: $(HEADER)
 
 subscriber_test: $(SUBSCRIBER_TEST)
 	./$(SUBSCRIBER_TEST)
@@ -26,5 +28,5 @@ $(SOURCE): $(DBC) dbctotests.py dbcutils.py
 $(TESTS): $(SOURCE) $(HEADER)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -std=c++20 -I$(OUT) $(shell pkg-config --cflags catch2-with-main) $(SOURCE) $(LDFLAGS) $(shell pkg-config --libs catch2-with-main) $(LDLIBS) -o $@
 
-$(SUBSCRIBER_TEST): example/dbc_subscriber.cpp src/dbc_subscriber.hpp $(HEADER)
-	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -std=c++20 -Isrc -I$(OUT) $< $(LDFLAGS) $(LDLIBS) -o $@
+$(SUBSCRIBER_TEST): example/dbc_subscriber.cpp include/dbc_utils/dbc_subscriber.hpp $(HEADER)
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -std=c++20 -Iinclude -I$(OUT) $< $(LDFLAGS) $(LDLIBS) -o $@
