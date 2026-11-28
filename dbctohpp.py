@@ -17,7 +17,7 @@ def parseArguments() -> dict:
         'out', type=str, help='Output file path (.hpp file name)')
     parser.add_argument(
         '--ros2', dest='include_ros2', action='store_true',
-        help='Include ROS 2 message headers and encoding methods')
+        help='Include ROS2 message headers and encoding methods')
     args = parser.parse_args()
 
     result = {}

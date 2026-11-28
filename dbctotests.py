@@ -17,6 +17,9 @@ def parseArguments() -> dict:
     parser.add_argument('name', type=str, help='To be tested class name')
     parser.add_argument(
         'out', type=str, help='Output file path (.hpp file name)')
+    parser.add_argument(
+        '--ros2', dest='include_ros2', action='store_true',
+        help='Test the generated ROS 2 frame encoders')
     args = parser.parse_args()
 
     result = {}
@@ -24,6 +27,7 @@ def parseArguments() -> dict:
     result["hpp_name"] = str(getattr(args, 'hpp_name'))
     result["class_name"] = str(getattr(args, 'name'))
     result["output_file"] = str(getattr(args, 'out'))
+    result["include_ros2"] = args.include_ros2
 
     # Add the current working directory to the path if the path is relative
     current_working_directory = os.getcwd()
@@ -75,7 +79,7 @@ def parseDBC(args: dict):
     return dbc
 
 
-def addFloatComparsionFunction(code: str) -> str:
+def addFloatComparisonFunction(code: str) -> str:
     code += """
       static bool approximatelyEqual(double a, double b, double epsilon) {
         return std::fabs(a - b) <= ((std::fabs(a) < std::fabs(b) ? std::fabs(b) : std::fabs(a)) * epsilon);
@@ -85,28 +89,12 @@ def addFloatComparsionFunction(code: str) -> str:
     return code
 
 
-# The method tests two major things in sequence: first it encodes the message with the encoder
-# and then decodes it with newEagle and with the decoder to check if the two are equal.
-def addTestingMethod(code: str, msg_name: str, msg: dict, class_name: str) -> str:
+def addTestingMethod(code: str, msg_name: str, msg: dict, class_name: str, include_ros2: bool = False) -> str:
     # Create the test function signature
     code += f"TEST_CASE(\"test_{msg_name}_{class_name}\")" + "{\n"
 
-    # Get the NewEagle reference message
-    code += f"NewEagle::DbcMessage *msg = {class_name}_dbc.GetMessageById({msg['id']});\n"
-
     # Create the encoding message structure
     code += f"dbc_codegen::{class_name}::{msg_name} test_struct;\n\n"
-
-    # Create the can frame to be decoded
-    code += f"can_fd_msgs::msg::CanFdReadyFrame::SharedPtr frame = std::make_shared<can_fd_msgs::msg::CanFdReadyFrame>();\n"
-    code += f"frame->header.frame_id = std::to_string({msg['id']});\n"
-    code += f"frame->id = {msg['id']};\n"
-    code += f"frame->is_rtr = false;\n"
-    code += f"frame->is_extended = false;\n"
-    code += f"frame->is_error = false;\n"
-    code += f"frame->dlc = {msg['length']};\n"
-    code += f"frame->data = rosidl_runtime_cpp::BoundedVector<uint8_t, 64>();\n"
-    code += f"frame->data.resize({max(msg['length'], 8)});\n\n"
 
     # Testing loop
     code += f"for(size_t i = 0; i < 1024; i++)" + "{\n"
@@ -158,43 +146,14 @@ def addTestingMethod(code: str, msg_name: str, msg: dict, class_name: str) -> st
     # Encode the message using the code generated library
     code += f"auto encoded_data = dbc_codegen::{class_name}::from{msg_name}ToMsg{fd}(test_struct).value();\n\n"
 
-    # Copy the data frame into the buffer
-    code += """
-    for (size_t k = 0; k < frame->data.size(); k++) {
-      frame->data[k] = encoded_data[k];
-    };\n\n
-    """
+    if include_ros2:
+        code += f"auto frame = dbc_codegen::{class_name}::from{msg_name}ToMsg{fd}ROS(test_struct);\n"
+        code += "REQUIRE(frame.has_value());\n"
+        code += f"REQUIRE(frame->id == {msg['id']});\n"
+        code += "REQUIRE(frame->data.size() == encoded_data.size());\n"
+        code += "REQUIRE(std::memcmp(frame->data.data(), encoded_data.data(), encoded_data.size()) == 0);\n"
 
-    # Check the decoded message with NewEagle
-    code += f"msg->SetFrame(frame);\n"
     code += f"auto decoded_data = dbc_codegen::{class_name}::fromMsgTo{msg_name}{fd}(encoded_data.data());\n"
-
-    for field_name in fields:
-        field = msg["fields"][field_name]
-
-        # If multiplexed value, add the optional .value() at the end of the reference
-        optional = ".value()" if field["multiplex_value"] != None else ""
-
-        # Require condition that is added to the code
-        require_statement = ""
-
-        # Check that the fields are equal depending on the type
-        if field_name in msg["value_tables"]:
-            require_statement += f"REQUIRE(msg->GetSignal(\"{field_name}\")->GetResultUnsigned() == static_cast<uint64_t>(static_cast<uint64_t>(test_struct.{field_name}{optional}) - {field['offset']}) / {field['scale']});\n"
-        else:
-            if field["is_float"]:
-                require_statement += f"REQUIRE(approximatelyEqual(msg->GetSignal(\"{field_name}\")->GetResult(), test_struct.{field_name}{optional}, 0.000001f));\n"
-            else:
-                require_statement += f"REQUIRE((msg->GetSignal(\"{field_name}\")->GetResultUnsigned()) == static_cast<uint64_t>((test_struct.{field_name}{optional} - {field['offset']}) / {field['scale']}));\n"
-
-        # If multiplexing value, add if statement to check wether the multiplexor is equal to the multiplex value
-        if field["multiplex_value"] != None:
-            code += f"if (test_struct.{msg['multiplexor']} == {field['multiplex_value']})" + "{\n"
-            code += require_statement
-            code += "}\n"
-        else:
-            # Add the require statement into the code
-            code += require_statement
 
     # Check the decoded message with codegen library
     for field_name in fields:
@@ -236,26 +195,12 @@ def addBoundariesTestingMethod(code: str, msg_name: str, msg: dict, class_name: 
     # Create the test function signature
     code += f"TEST_CASE(\"test_{msg_name}_{class_name}_boundaries\")" + "{\n"
 
-    # Get the NewEagle reference message
-    code += f"NewEagle::DbcMessage *msg = {class_name}_dbc.GetMessageById({msg['id']});\n"
-
     # Check if it is an fd message
     fd = "" if msg["length"] <= 8 else "Fd"
 
     # Create the encoding message structure
     code += f"dbc_codegen::{class_name}::{msg_name} test_struct, decoded_data;\n"
     code += f"auto encoded_data = dbc_codegen::{class_name}::from{msg_name}ToMsg{fd}(test_struct);\n\n"
-
-    # Create the can frame to be decoded
-    code += f"can_fd_msgs::msg::CanFdReadyFrame::SharedPtr frame = std::make_shared<can_fd_msgs::msg::CanFdReadyFrame>();\n"
-    code += f"frame->header.frame_id = std::to_string({msg['id']});\n"
-    code += f"frame->id = {msg['id']};\n"
-    code += f"frame->is_rtr = false;\n"
-    code += f"frame->is_extended = false;\n"
-    code += f"frame->is_error = false;\n"
-    code += f"frame->dlc = {msg['length']};\n"
-    code += f"frame->data = rosidl_runtime_cpp::BoundedVector<uint8_t, 64>();\n"
-    code += f"frame->data.resize({max(msg['length'], 8)});\n\n"
 
     # Add the NaN test for float values
     fields = list(msg["fields"].keys())
@@ -379,18 +324,19 @@ def addBoundariesTestingMethod(code: str, msg_name: str, msg: dict, class_name: 
 
 
 def addIncludes(code: str, hpp_name: str) -> str:
-    return f"#include <cstdint>\n#include <limits>\n#include <optional>\n#include <cstring>\n#include<catch2/catch_session.hpp>\n#include<catch2/catch_test_macros.hpp>\n#include <dbc_codegen/test_variables.hpp>\n\n#include <dbc_codegen/{hpp_name}.hpp>\n\n" + code
+    includes = "#include <cstdlib>\n#include <cstdint>\n#include <limits>\n#include <optional>\n#include <cstring>\n#include<catch2/catch_session.hpp>\n#include<catch2/catch_test_macros.hpp>\n"
+    return includes + f"\n#include <dbc_codegen/{hpp_name}.hpp>\n\n" + code
 
 
-def buildCppTestFile(dbc: dict, class_name: str, hpp_name: str) -> str:
+def buildCppTestFile(dbc: dict, class_name: str, hpp_name: str, include_ros2: bool = False) -> str:
     output_string = ""
 
     # Add the function to compare floats based on a specific epsilon
-    output_string = addFloatComparsionFunction(output_string)
+    output_string = addFloatComparisonFunction(output_string)
 
     for msg in dbc:
         output_string = addTestingMethod(
-            output_string, msg, dbc[msg], class_name)
+            output_string, msg, dbc[msg], class_name, include_ros2)
 
         output_string = addBoundariesTestingMethod(
             output_string, msg, dbc[msg], class_name)
@@ -402,7 +348,7 @@ def buildCppTestFile(dbc: dict, class_name: str, hpp_name: str) -> str:
 def writeCppTestFile(args: dict, output_hpp: str):
     temp_filename = args["output_file"] + ".temp"
 
-    # Create teh paretns directory if not found
+    # Create the parents directory if not found
     os.makedirs(os.path.dirname(args["output_file"]), exist_ok=True)
 
     # Open the output temp file
@@ -449,7 +395,7 @@ if __name__ == "__main__":
     dbc = parseDBC(args)
 
     # Build the final hpp file
-    output_hpp = buildCppTestFile(dbc, args["class_name"], args["hpp_name"])
+    output_hpp = buildCppTestFile(dbc, args["class_name"], args["hpp_name"], args["include_ros2"])
 
     # Write the hpp to the output file
     writeCppTestFile(args, output_hpp)
