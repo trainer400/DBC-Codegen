@@ -6,9 +6,12 @@ HEADER := $(OUT)/dbc_codegen/test_can.hpp
 SOURCE := $(OUT)/test_can_tests.cpp
 TESTS := $(OUT)/test_can_tests
 
-.PHONY: tests
+.PHONY: tests clean
 tests: $(TESTS)
 	./$(TESTS)
+
+clean:
+	$(RM) -r example/codegen
 
 $(HEADER): $(DBC) dbctohpp.py dbcutils.py
 	$(PYTHON) -B dbctohpp.py $< TestCan $@

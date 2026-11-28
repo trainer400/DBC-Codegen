@@ -56,13 +56,13 @@ public:
    * @brief The method subscribes the user to a specific message. When it arrives, the
    * passed callback function is called
    */
-  template <TypeWithID Msg> void subscribeToMsg(std::function<void(const Msg &)> callback);
+  template <TypeWithID Msg> void subscribeToMsg(std::function<void(const Msg &)> p_callback);
 
   /**
    * @brief Method that ultimately decodes the CAN/CANFd frame and calls
    * the respective callback if present
    */
-  void handleCANFrame(uint32_t id, uint32_t data_size, uint8_t *data, uint64_t stamp);
+  void handleCANFrame(uint32_t p_id, uint32_t p_data_size, uint8_t *p_data, uint64_t p_stamp);
 
 private:
   // Callback function map + mutex
@@ -129,9 +129,9 @@ void DBCSubscriber<CodegenClass>::handleCANFrame(uint32_t p_id, uint32_t p_data_
   try {
     callback(p_data_size, p_data, p_stamp);
   } catch (std::exception &e) {
-    std::cerr << "[DBCSubscriber] The user callback on CAN message ID(" << id << ") threw the following exception: " << e.what() << std::endl;
+    std::cerr << "[DBCSubscriber] The user callback on CAN message ID(" << p_id << ") threw the following exception: " << e.what() << std::endl;
   } catch (...) {
-    std::cerr << "[DBCSubscriber] The user callback on CAN message ID(" << id << ") threw an exception!" << std::endl;
+    std::cerr << "[DBCSubscriber] The user callback on CAN message ID(" << p_id << ") threw an exception!" << std::endl;
   }
 }
 
