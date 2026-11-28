@@ -10,16 +10,16 @@ from dbcutils import print_colored, Color, ComputeSha256
 def parseArguments() -> dict:
     # Parse arguments from the user
     parser = argparse.ArgumentParser(
-        epilog="The parser converts a dbc file into an hpp one with the necessary utils that can be compiled.")
+        description="Generate a Catch2 C++ test source for a DBC and its generated header.")
 
     parser.add_argument('in', type=str, help='Input file path (.dbc file)')
-    parser.add_argument('hpp_name', type=str, help='Hpp that has to be tested')
-    parser.add_argument('name', type=str, help='To be tested class name')
+    parser.add_argument('hpp_name', type=str, help='Generated header stem (e.g. test_can for <dbc_codegen/test_can.hpp>)')
+    parser.add_argument('name', type=str, help='Class name used when generating the header')
     parser.add_argument(
-        'out', type=str, help='Output file path (.hpp file name)')
+        'out', type=str, help='Output test source path (.cpp file)')
     parser.add_argument(
         '--ros2', dest='include_ros2', action='store_true',
-        help='Test the generated ROS 2 frame encoders')
+        help='Test the generated ROS2 frame encoders')
     args = parser.parse_args()
 
     result = {}
@@ -48,12 +48,12 @@ def checkArguments(args: dict):
     if (str(args["input_file"][-4:]).lower() != ".dbc"):
         print_colored(
             "[Input] Input file does not have a .dbc extension!", Color.RED, True)
-        sys.exit()
+        sys.exit(1)
 
     # Check that the input file exists
     if (not os.path.exists(args["input_file"])):
         print_colored("[Input] Input file does not exist!", Color.RED, True)
-        sys.exit()
+        sys.exit(1)
 
 
 def parseDBC(args: dict):

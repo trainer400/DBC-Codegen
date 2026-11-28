@@ -9,7 +9,7 @@ from dbcutils import print_colored, Color, ComputeSha256
 def parseArguments() -> dict:
     # Parse arguments from the user
     parser = argparse.ArgumentParser(
-        epilog="The parser converts a dbc file into an hpp one with the necessary utils that can be compiled.")
+        description="Generate a C++20 header with CAN and CAN FD encoders and decoders from a DBC file.")
 
     parser.add_argument('in', type=str, help='Input file path (.dbc file)')
     parser.add_argument('name', type=str, help='Output class name')
@@ -45,12 +45,12 @@ def checkArguments(args: dict):
     if (str(args["input_file"][-4:]).lower() != ".dbc"):
         print_colored(
             "[Input] Input file does not have a .dbc extension!", Color.RED, True)
-        sys.exit()
+        sys.exit(1)
 
     # Check that the input file exists
     if (not os.path.exists(args["input_file"])):
         print_colored("[Input] Input file does not exist!", Color.RED, True)
-        sys.exit()
+        sys.exit(1)
 
 
 def parseDBC(args: dict):
