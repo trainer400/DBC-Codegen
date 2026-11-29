@@ -19,10 +19,10 @@ subscriber_test: $(SUBSCRIBER_TEST)
 clean:
 	$(RM) -r example/codegen
 
-$(HEADER): $(DBC) dbctohpp.py dbcutils.py
+$(HEADER): $(DBC) dbctohpp.py dbcutils.py LICENSE
 	$(PYTHON) -B dbctohpp.py $< TestCan $@
 
-$(SOURCE): $(DBC) dbctotests.py dbcutils.py
+$(SOURCE): $(DBC) dbctotests.py dbcutils.py LICENSE
 	$(PYTHON) -B dbctotests.py $< test_can TestCan $@
 
 $(TESTS): $(SOURCE) $(HEADER)

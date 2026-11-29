@@ -1,8 +1,38 @@
+# MIT License
+
+# Copyright (c) 2026 Matteo Pignataro
+# Copyright (c) 2026 PoliMOVE Autonomous Racing Team
+
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+# SOFTWARE.
+
 from enum import Enum
+from pathlib import Path
 import re
 
 import sys
 import hashlib
+
+
+def cppLicenseComment() -> str:
+    license_text = Path(__file__).resolve().with_name(
+        "LICENSE").read_text(encoding="utf-8")
+    return "\n".join("// " + line if line else "//" for line in license_text.splitlines()) + "\n\n"
 
 
 class Color(Enum):
@@ -138,7 +168,8 @@ def parseMsgFields(dbc_file, dbc: dict):
                     field["scale"] = int(field["scale"])
 
                 if field["start_bit"] >= msg_length * 8 or field["start_bit"] < 0:
-                    print_colored(f"[Parser] Invalid start bit {field_name} ({current_msg_name}): {field["start_bit"]}", Color.YELLOW, True)
+                    print_colored(
+                        f"[Parser] Invalid start bit {field_name} ({current_msg_name}): {field["start_bit"]}", Color.YELLOW, True)
                     continue
 
                 if field["endianness"] != 0 and field["endianness"] != 1:
@@ -173,7 +204,7 @@ def parseValueTables(dbc_file, dbc: dict):
             # The first split_enum will be VAL_ + id + field_name + first number
             split_enum[0] = split_enum[0].split(" ")[3]
 
-            # Dischard the ; at the end of the split sequence
+            # Discard the ; at the end of the split sequence
             split_enum = split_enum[0:-1]
 
             if len(split_enum) % 2 == 1:

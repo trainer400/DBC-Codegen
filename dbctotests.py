@@ -1,3 +1,26 @@
+# MIT License
+
+# Copyright (c) 2026 Matteo Pignataro
+# Copyright (c) 2026 PoliMOVE Autonomous Racing Team
+
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+# SOFTWARE.
+
 import argparse
 from enum import Enum
 import os
@@ -13,8 +36,10 @@ def parseArguments() -> dict:
         description="Generate a Catch2 C++ test source for a DBC and its generated header.")
 
     parser.add_argument('in', type=str, help='Input file path (.dbc file)')
-    parser.add_argument('hpp_name', type=str, help='Generated header stem (e.g. test_can for <dbc_codegen/test_can.hpp>)')
-    parser.add_argument('name', type=str, help='Class name used when generating the header')
+    parser.add_argument(
+        'hpp_name', type=str, help='Generated header stem (e.g. test_can for <dbc_codegen/test_can.hpp>)')
+    parser.add_argument(
+        'name', type=str, help='Class name used when generating the header')
     parser.add_argument(
         'out', type=str, help='Output test source path (.cpp file)')
     parser.add_argument(
@@ -343,7 +368,8 @@ def buildCppTestFile(dbc: dict, class_name: str, hpp_name: str, include_ros2: bo
 
     output_string = addIncludes(output_string, hpp_name)
 
-    return output_string
+    return dbcutils.cppLicenseComment() + output_string
+
 
 def writeCppTestFile(args: dict, output_hpp: str):
     temp_filename = args["output_file"] + ".temp"
@@ -395,7 +421,8 @@ if __name__ == "__main__":
     dbc = parseDBC(args)
 
     # Build the final hpp file
-    output_hpp = buildCppTestFile(dbc, args["class_name"], args["hpp_name"], args["include_ros2"])
+    output_hpp = buildCppTestFile(
+        dbc, args["class_name"], args["hpp_name"], args["include_ros2"])
 
     # Write the hpp to the output file
     writeCppTestFile(args, output_hpp)
