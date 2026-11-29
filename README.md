@@ -10,7 +10,7 @@ Writing a CAN interface by hand means copying bit positions, byte order, sign, s
 
 | Requirements | Task |
 | --- | --- |
-| [Python 3](https://www.python.org/) | Run the scripts to generate code and unit tests from the DBC file|
+| [Python 3](https://www.python.org/) (3.8 or later) | Run the scripts to generate code and unit tests from the DBC file|
 | [Clang Format](https://clang.llvm.org/docs/ClangFormat.html) | Tool needed used by the scripts to format in clean way the output C++ files for debugging and human readability purposes |
 | [Catch2 V3](https://github.com/catchorg/catch2) | Testing engine used by the code generated unit tests |
 | GCC | A C++20 compiler targeting a little-endian platform |
@@ -49,7 +49,63 @@ make subscriber_test  # Build and run the subscriber example
 make clean            # Remove generated files and executables from example/codegen/
 ```
 
-The [subscriber example](example/dbc_subscriber.cpp) registers a callback, decodes a simulated `TEST_CAN_FD_GENERAL_PURPOSE` frame, and prints its timestamp and signal values. It runs without CAN hardware or ROS2.
+## Receive CAN/CAN-FD Messages Using DBC Subscriber
+
+The [dbc_subscriber.hpp](include/dbc_utils/dbc_subscriber.hpp) utility simplifies the process of decoding CAN/CAN-FD frames and forwarding the resulting messages to user-defined callbacks. The subscriber uses the frame ID to select the appropriate generated decoder and delivers the decoded message to the corresponding callback. The following four sections illustrate how to decode and handle the `TEST_CAN_FD_GENERAL_PURPOSE` message, as demonstrated in the [subscriber example](example/dbc_subscriber.cpp).
+
+### User-Defined Callback
+
+```cpp
+using namespace dbc_codegen;
+
+void decodeTestMsg(const TestCan::TEST_CAN_FD_GENERAL_PURPOSE &msg) {
+  std::cout << "rx_timestamp = " << msg.rx_timestamp << '\n'
+            << "FIELD_1_FLOAT = " << msg.FIELD_1_FLOAT << std::endl;
+}
+```
+
+`TEST_CAN_FD_GENERAL_PURPOSE` is one of the C++ structs generated from the example DBC file. The user must define a callback method that is invoked as the message arrives. In this example, `decodeTestMsg` accesses a decoded signal by name and prints its value alongside the reception timestamp. The generated decoder handles message deserialization, applies the scaling factors and offsets specified in the DBC file, and populates the reception timestamp, allowing the user to work directly with the decoded data.
+
+The example callback returns `void` and accepts a const `TestCan::TEST_CAN_FD_GENERAL_PURPOSE &` argument. Passing the decoded struct by const reference provides read-only access to its contents without introducing unnecessary copies. The subscriber retains ownership of the decoded struct, which is guaranteed to remain valid only for the duration of the callback execution. If another part of the application needs to access the data later, the entire message or the relevant fields must be copied before the callback returns.
+
+### Subscriber Instance
+
+```cpp
+dbc_utils::DBCSubscriber<dbc_codegen::TestCan> subscriber;
+```
+
+`dbc_codegen::TestCan` is the C++ class generated for the example DBC. Using it as the template argument provides the subscriber with access to the generated decoders for all messages defined in the database. Upon construction, the subscriber's callback map is empty. Since each subscriber instance maintains its own set of registered callbacks, the same instance must be kept alive and used for both callback registration and incoming frame handling. A single subscriber instance can handle multiple message types defined in the same DBC file, each associated with its own callback.
+
+### Subscription to Specific Message
+
+```cpp
+subscriber.subscribeToMsg<TestCan::TEST_CAN_FD_GENERAL_PURPOSE>(&decodeTestMsg);
+```
+
+The template argument `TestCan::TEST_CAN_FD_GENERAL_PURPOSE` identifies a specific message defined in `TestCan`, providing the subscriber with its numeric CAN ID, expected payload length, and the message type expected by the callback. The `&decodeTestMsg` argument passes a pointer to the callback function, allowing the subscriber to invoke it whenever a matching CAN frame is received.
+
+To handle additional message types, register their corresponding generated types and matching callbacks using the same subscriber instance. Each numeric CAN ID can be associated with only one callback per subscriber instance. Empty callbacks are ignored, and subsequent registration attempts for an already registered CAN ID leave the original callback unchanged.
+
+### Frame Handling and Callback Invocation
+
+```cpp
+subscriber.handleCANFrame(msg_id, encoded_msg->size(), encoded_msg->data(), 123456);
+```
+Call the `handleCANFrame` method whenever the CAN driver receives a data frame. The method accepts the frame's numeric ID, actual payload length in bytes, pointer to the payload, and reception timestamp, in that order. The timestamp unit is application-defined, and the payload buffer must remain valid until the method returns.
+
+<b>Note</b>: For CAN frames, the generated decoder reads an eight-byte buffer even when the message defined in the DBC file has a shorter payload. Therefore, ensure that at least eight bytes are readable from the payload pointer while still passing the actual received payload length to `handleCANFrame`.
+
+In the example above, `handleCANFrame` looks up the registered callback associated with CAN ID 7. The corresponding handler performs the following operations:
+- Verifies that the received payload length is at least Message::encoded_data_size;
+- Decodes the payload by invoking TestCan::decodeFromMsg<Message>();
+- Populates the decoded struct's rx_timestamp field with the supplied timestamp (123456);
+- Invokes the registered `decodeTestMsg` callback, passing the decoded struct by const reference.
+
+Frames with unregistered CAN IDs or payloads shorter than the expected encoded message size are silently ignored, without invoking any callback.
+
+Callback execution is synchronous: the callback runs on the same thread that invokes `handleCANFrame` and completes before the method returns. The subscriber releases its registration mutex before decoding the payload and executing user-defined code, allowing callbacks to run concurrently when `handleCANFrame` is invoked from multiple threads. Consequently, users are responsible for ensuring thread safety within their callbacks.
+
+Any exception thrown during message decoding or callback execution is caught by the subscriber, which reports the associated CAN ID to `std::cerr`.
 
 ## Acknowledgements
 

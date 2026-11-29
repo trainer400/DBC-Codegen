@@ -41,6 +41,8 @@ void decodeTestMsg(const dbc_codegen::TestCan::TEST_CAN_FD_GENERAL_PURPOSE &msg)
 }
 
 int main() {
+  constexpr uint32_t MSG_ID = dbc_codegen::TestCan::TEST_CAN_FD_GENERAL_PURPOSE::id;
+
   // Create the subscriber object
   dbc_utils::DBCSubscriber<dbc_codegen::TestCan> subscriber;
 
@@ -70,5 +72,5 @@ int main() {
   }
 
   // Handle the encoded message with the subscriber function
-  subscriber.handleCANFrame(dbc_codegen::TestCan::TEST_CAN_FD_GENERAL_PURPOSE::id, encoded_msg->size(), encoded_msg->data(), 123456);
+  subscriber.handleCANFrame(MSG_ID, encoded_msg->size(), encoded_msg->data(), 123456);
 }
