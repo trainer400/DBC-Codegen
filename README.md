@@ -23,7 +23,7 @@ Writing a CAN interface by hand means copying bit positions, byte order, sign, s
 Use `dbctohpp.py` to turn your DBC file into a C++ header. This example uses the DBC included in the repository:
 
 ```sh
-python3 dbctohpp.py example/dbc/test_can.dbc TestCan example/codegen/dbc_codegen/test_can.hpp
+python3 dbctohpp.py tests/dbc/test_can.dbc TestCan example/codegen/dbc_codegen/test_can.hpp
 ```
 
 The arguments are the DBC path, the C++ class name, and the output header path. Add `--ros2` if you also need ROS2 frame encoders.
@@ -33,7 +33,7 @@ The arguments are the DBC path, the C++ class name, and the output header path. 
 Use `dbctotests.py` with the same DBC file and class name:
 
 ```sh
-python3 dbctotests.py example/dbc/test_can.dbc test_can TestCan example/codegen/test_can_tests.cpp
+python3 dbctotests.py tests/dbc/test_can.dbc test_can TestCan example/codegen/test_can_tests.cpp
 ```
 
 The second argument, `test_can`, is the header name without `.hpp`. It tells the tests to include `<dbc_codegen/test_can.hpp>`. The last argument is the output path for the Catch2 test source. If you generated ROS2 encoders, add `--ros2` here to test them too.
@@ -43,10 +43,10 @@ The second argument, `test_can`, is the header name without `.hpp`. It tells the
 Run these commands from the repository root. Each build target generates the files it needs.
 
 ```sh
-make generate         # Generate the C++ header for test_can.dbc
-make tests            # Generate, compile, and run the Catch2 unit tests
-make subscriber_test  # Build and run the subscriber example
-make clean            # Remove generated files and executables from example/codegen/
+make generate            # Generate the C++ header for test_can.dbc
+make example             # Generate, compile, and run the Catch2 unit tests
+make subscriber_example  # Build and run the subscriber example
+make clean               # Remove generated files and executables from example/codegen/
 ```
 
 ## Receive CAN/CAN-FD Messages Using DBC Subscriber
