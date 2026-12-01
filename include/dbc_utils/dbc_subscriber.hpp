@@ -117,8 +117,9 @@ void DBCSubscriber<CodegenClass>::subscribeToMsg(std::function<void(const Msg &)
   // Add the new callback to the map
   m_callback_map.insert({ Msg::id, [=](uint32_t data_size, uint8_t *data, uint64_t stamp) {
                            // Avoid mismatch between the actual buffer data size and
-                           // the Msg expected one. This way a potential buffer overflow is avoided
-                           if (data_size < Msg::encoded_data_size)
+                           // the Msg expected one. This way a potential buffer overflow is avoided.
+                           // Additionally enforce the minimum 8 bytes data size
+                           if (data_size < std::max<uint32_t>(8, Msg::encoded_data_size))
                              return;
 
                            // Decode the CAN data with the codegen. The template keyword
