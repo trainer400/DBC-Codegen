@@ -12,7 +12,7 @@ SUBSCRIBER_EXAMPLE := $(OUT)/dbc_subscriber
 TEST_SOURCES := $(sort $(shell find tests -type f -name '*.cpp'))
 TEST_RUNNER := tests/dbc_tests
 
-.PHONY: example generate_dbc subscriber_example tests clean
+.PHONY: example dbc_generate subscriber_example tests clean
 dbc_unit_tests: $(UNIT_TESTS_DBC)
 	./$(UNIT_TESTS_DBC)
 
