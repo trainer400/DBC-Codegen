@@ -28,5 +28,5 @@ $(SOURCE): $(DBC) dbctotests.py dbcutils.py LICENSE
 $(TESTS): $(SOURCE) $(HEADER)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -std=c++20 -I$(OUT) $(shell pkg-config --cflags catch2-with-main) $(SOURCE) $(LDFLAGS) $(shell pkg-config --libs catch2-with-main) $(LDLIBS) -o $@
 
-$(SUBSCRIBER_EXAMPLE): example/dbc_subscriber.cpp include/dbc_utils/dbc_subscriber.hpp $(HEADER)
+$(SUBSCRIBER_EXAMPLE): example/example_subscriber.cpp include/dbc_utils/dbc_subscriber.hpp $(HEADER)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -std=c++20 -Iinclude -I$(OUT) $< $(LDFLAGS) $(LDLIBS) -o $@

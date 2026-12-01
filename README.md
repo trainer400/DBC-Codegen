@@ -51,7 +51,7 @@ make clean               # Remove generated files and executables from example/c
 
 ## Receive CAN/CAN-FD Messages Using DBC Subscriber
 
-The [dbc_subscriber.hpp](include/dbc_utils/dbc_subscriber.hpp) utility simplifies the process of decoding CAN/CAN-FD frames and forwarding the resulting messages to user-defined callbacks. The subscriber uses the frame ID to select the appropriate generated decoder and delivers the decoded message to the corresponding callback. The following four sections illustrate how to decode and handle the `TEST_CAN_FD_GENERAL_PURPOSE` message, as demonstrated in the [subscriber example](example/dbc_subscriber.cpp).
+The [dbc_subscriber.hpp](include/dbc_utils/dbc_subscriber.hpp) utility simplifies the process of decoding CAN/CAN-FD frames and forwarding the resulting messages to user-defined callbacks. The subscriber uses the frame ID to select the appropriate generated decoder and delivers the decoded message to the corresponding callback. The following four sections illustrate how to decode and handle the `TEST_CAN_FD_GENERAL_PURPOSE` message, as demonstrated in the [subscriber example](example/example_subscriber.cpp).
 
 ### User-Defined Callback
 
