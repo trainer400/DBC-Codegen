@@ -42,7 +42,108 @@ TEST_CASE("test_subscriber_nominal") {
 
   // Encode and decode the message
   auto encoded_msg = dbc_codegen::TestCan::fromTEST_CAN_BEToMsg(dbc_codegen::TestCan::TEST_CAN_BE{});
+  REQUIRE(encoded_msg.has_value());
   subscriber.handleCANFrame(dbc_codegen::TestCan::TEST_CAN_BE::id, encoded_msg->size(), encoded_msg->data(), 0);
 
   REQUIRE(msg_received);
+}
+
+TEST_CASE("test_subscriber_ignores_different_message_id") {
+  dbc_utils::DBCSubscriber<dbc_codegen::TestCan> subscriber;
+
+  bool le_msg_received = false;
+  bool be_msg_received = false;
+
+  std::function<void(const dbc_codegen::TestCan::TEST_CAN_LE &)> le_callback = [&](const dbc_codegen::TestCan::TEST_CAN_LE &) {
+    le_msg_received = true;
+  };
+
+  std::function<void(const dbc_codegen::TestCan::TEST_CAN_BE &)> be_callback = [&](const dbc_codegen::TestCan::TEST_CAN_BE &) {
+    be_msg_received = true;
+  };
+
+  subscriber.subscribeToMsg(le_callback);
+  subscriber.subscribeToMsg(be_callback);
+
+  auto encoded_msg = dbc_codegen::TestCan::fromTEST_CAN_BEToMsg(dbc_codegen::TestCan::TEST_CAN_BE{});
+  REQUIRE(encoded_msg.has_value());
+  subscriber.handleCANFrame(dbc_codegen::TestCan::TEST_CAN_BE::id, encoded_msg->size(), encoded_msg->data(), 0);
+
+  // Only one of the two callback has been called
+  REQUIRE(be_msg_received);
+  REQUIRE_FALSE(le_msg_received);
+}
+
+TEST_CASE("test_subscriber_ignores_null_data") {
+  dbc_utils::DBCSubscriber<dbc_codegen::TestCan> subscriber;
+
+  bool msg_received                                                       = false;
+  std::function<void(const dbc_codegen::TestCan::TEST_CAN_BE &)> callback = [&](const dbc_codegen::TestCan::TEST_CAN_BE &) { msg_received = true; };
+  subscriber.subscribeToMsg(callback);
+
+  // Use a valid data length so the null pointer is the only reason to ignore the frame
+  subscriber.handleCANFrame(dbc_codegen::TestCan::TEST_CAN_BE::id, 8, nullptr, 0);
+
+  REQUIRE_FALSE(msg_received);
+}
+
+TEST_CASE("test_subscriber_rejects_short_can_data") {
+  dbc_utils::DBCSubscriber<dbc_codegen::TestCan> subscriber;
+
+  bool msg_received                                                       = false;
+  std::function<void(const dbc_codegen::TestCan::TEST_CAN_LE &)> callback = [&](const dbc_codegen::TestCan::TEST_CAN_LE &) { msg_received = true; };
+  subscriber.subscribeToMsg(callback);
+
+  auto encoded_msg = dbc_codegen::TestCan::fromTEST_CAN_LEToMsg(dbc_codegen::TestCan::TEST_CAN_LE{});
+  REQUIRE(encoded_msg.has_value());
+
+  // Every size below the required one is rejected
+  for (uint32_t data_size = 0; data_size < 8; data_size++) {
+    CAPTURE(data_size);
+    subscriber.handleCANFrame(dbc_codegen::TestCan::TEST_CAN_LE::id, data_size, encoded_msg->data(), 0);
+    REQUIRE_FALSE(msg_received);
+  }
+
+  subscriber.handleCANFrame(dbc_codegen::TestCan::TEST_CAN_LE::id, 8, encoded_msg->data(), 0);
+  REQUIRE(msg_received);
+}
+
+TEST_CASE("test_subscriber_rejects_short_can_fd_data") {
+  dbc_utils::DBCSubscriber<dbc_codegen::TestCan> subscriber;
+
+  bool msg_received                                                                    = false;
+  std::function<void(const dbc_codegen::TestCan::TEST_CAN_FD_DIRECT_FLOAT &)> callback = [&](const dbc_codegen::TestCan::TEST_CAN_FD_DIRECT_FLOAT &) {
+    msg_received = true;
+  };
+  subscriber.subscribeToMsg(callback);
+
+  auto encoded_msg = dbc_codegen::TestCan::fromTEST_CAN_FD_DIRECT_FLOATToMsgFd(dbc_codegen::TestCan::TEST_CAN_FD_DIRECT_FLOAT{});
+  REQUIRE(encoded_msg.has_value());
+
+  // Every size below the required one is rejected also for FD messages
+  for (uint32_t data_size = 0; data_size < 32; data_size++) {
+    CAPTURE(data_size);
+    subscriber.handleCANFrame(dbc_codegen::TestCan::TEST_CAN_FD_DIRECT_FLOAT::id, data_size, encoded_msg->data(), 0);
+    REQUIRE_FALSE(msg_received);
+  }
+
+  subscriber.handleCANFrame(dbc_codegen::TestCan::TEST_CAN_FD_DIRECT_FLOAT::id, 32, encoded_msg->data(), 0);
+  REQUIRE(msg_received);
+}
+
+TEST_CASE("test_subscriber_sets_rx_timestamp") {
+  dbc_utils::DBCSubscriber<dbc_codegen::TestCan> subscriber;
+
+  uint64_t STAMP                                                          = 12345;
+  uint64_t received_stamp                                                 = 0;
+  std::function<void(const dbc_codegen::TestCan::TEST_CAN_BE &)> callback = [&](const dbc_codegen::TestCan::TEST_CAN_BE &msg) {
+    received_stamp = msg.rx_timestamp;
+  };
+  subscriber.subscribeToMsg(callback);
+
+  auto encoded_msg = dbc_codegen::TestCan::fromTEST_CAN_BEToMsg(dbc_codegen::TestCan::TEST_CAN_BE{});
+  REQUIRE(encoded_msg.has_value());
+  subscriber.handleCANFrame(dbc_codegen::TestCan::TEST_CAN_BE::id, encoded_msg->size(), encoded_msg->data(), STAMP);
+
+  REQUIRE(received_stamp == STAMP);
 }
