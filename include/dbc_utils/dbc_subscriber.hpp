@@ -84,6 +84,9 @@ public:
   /**
    * @brief Method that ultimately decodes the CAN/CANFd frame and calls
    * the respective callback if present
+   * 
+   * @warning The generated decoder reads an eight-byte buffer minimum even when the message 
+   * defined in the DBC file has a shorter payload. Ensure to pass at least an 8 byte valid data ptr
    */
   void handleCANFrame(uint32_t p_id, uint32_t p_data_size, uint8_t *p_data, uint64_t p_stamp);
 
