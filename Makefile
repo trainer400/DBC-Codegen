@@ -5,27 +5,28 @@ CATCH2_LIBS = $(shell pkg-config --libs catch2-with-main)
 DBC := tests/dbc/test_can.dbc
 OUT := example/codegen
 HEADER := $(OUT)/dbc_codegen/test_can.hpp
-SOURCE := $(OUT)/test_can_tests.cpp
-TESTS := $(OUT)/test_can_tests
+SOURCE := $(OUT)/dbc_unit_tests.cpp
+UNIT_TESTS_DBC := $(OUT)/dbc_unit_tests
 SUBSCRIBER_EXAMPLE := $(OUT)/dbc_subscriber
 
 TEST_SOURCES := $(sort $(shell find tests -type f -name '*.cpp'))
 TEST_RUNNER := tests/dbc_tests
 
-.PHONY: example generate subscriber_example tests clean
-example: $(TESTS)
-	./$(TESTS)
+.PHONY: example generate_dbc subscriber_example tests clean
+dbc_unit_tests: $(UNIT_TESTS_DBC)
+	./$(UNIT_TESTS_DBC)
 
-generate: $(HEADER)
+dbc_generate: $(HEADER)
 
 subscriber_example: $(SUBSCRIBER_EXAMPLE)
 	./$(SUBSCRIBER_EXAMPLE)
 
-tests: $(TEST_RUNNER)
+subscriber_tests: $(TEST_RUNNER)
 	$(TEST_RUNNER)
 
 clean:
 	$(RM) -r example/codegen
+	$(RM) -r tests/dbc_tests
 
 $(HEADER): $(DBC) dbctohpp.py dbcutils.py LICENSE
 	$(PYTHON) -B dbctohpp.py $< TestCan $@
@@ -33,7 +34,7 @@ $(HEADER): $(DBC) dbctohpp.py dbcutils.py LICENSE
 $(SOURCE): $(DBC) dbctotests.py dbcutils.py LICENSE
 	$(PYTHON) -B dbctotests.py $< test_can TestCan $@
 
-$(TESTS): $(SOURCE) $(HEADER)
+$(UNIT_TESTS_DBC): $(SOURCE) $(HEADER)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -std=c++20 -I$(OUT) $(CATCH2_CFLAGS) $(SOURCE) $(LDFLAGS) $(CATCH2_LIBS) $(LDLIBS) -o $@
 
 $(SUBSCRIBER_EXAMPLE): example/example_subscriber.cpp include/dbc_utils/dbc_subscriber.hpp $(HEADER)

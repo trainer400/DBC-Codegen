@@ -43,10 +43,10 @@ The second argument, `test_can`, is the header name without `.hpp`. It tells the
 Run these commands from the repository root. Each build target generates the files it needs.
 
 ```sh
-make generate            # Generate the C++ header for test_can.dbc
-make example             # Generate, compile, and run the Catch2 unit tests
+make dbc_generate        # Generate the C++ header for test_can.dbc
+make dbc_unit_tests      # Generate, compile, and run the Catch2 unit tests
 make subscriber_example  # Build and run the subscriber example
-make tests               # Build and run the Catch2 tests under tests/
+make subscriber_tests    # Build and run the Catch2 tests under tests/
 make clean               # Remove generated files and executables from example/codegen/
 ```
 
