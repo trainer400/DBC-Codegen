@@ -178,7 +178,7 @@ def addStruct(code: str, msg_name: str, msg: dict) -> str:
             field_type = f"{f}Enum"
         elif not field["is_float"]:  # Int
             # Check if bool
-            if field["length"] == 1 and field["scale"] == 1 and field["offset"] == 0:
+            if field["length"] == 1 and field["sign"] == "+" and field["scale"] == 1 and field["offset"] == 0:
                 code += f"bool {f} = false;\n"
                 continue
 

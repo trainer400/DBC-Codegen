@@ -88,6 +88,7 @@ BO_ 7 TEST_CAN_FD_GENERAL_PURPOSE: 64 Vector__XXX
    SG_ FIELD_7_SIGNED_INT_60_LE : 225|60@1- (1,0) [0|1] "" Vector__XXX
    SG_ FIELD_8_SIGNED_INT_59_BE : 441|59@0- (1,0) [0|1] "" Vector__XXX
    SG_ FIELD_9_BOOL : 505|1@0+ (1,0) [0|1] "" Vector__XXX
+   SG_ FIELD_10_BOOL_SIGNED : 332|1@0- (1,0) [0|1] "" Vector__XXX
 
 BO_ 8 TEST_CAN_MULTIPLEX: 8 Vector__XXX
    SG_ FIELD_2_MULTIPLEXED m1 : 27|31@0+ (1,0) [0|1] "" Vector__XXX
