@@ -177,11 +177,6 @@ def addStruct(code: str, msg_name: str, msg: dict) -> str:
         if f in msg["value_tables"].keys():  # Enum
             field_type = f"{f}Enum"
         elif not field["is_float"]:  # Int
-            # Check if bool
-            if field["length"] == 1 and field["sign"] == "+" and field["scale"] == 1 and field["offset"] == 0:
-                code += f"bool {f} = false;\n"
-                continue
-
             # Check int bits. Assign max length in order to cover all the possibilities
             bits = 64
             if field["length"] > 64:
@@ -189,11 +184,15 @@ def addStruct(code: str, msg_name: str, msg: dict) -> str:
                     f"[Hpp] Invalid bit length {msg_name}, {field['length']}, skipping!", Color.YELLOW, True)
                 continue
 
-            # Check signed
-            if field["sign"] == "+" and field["scale"] > 0 and field["offset"] >= 0:
-                field_type = f"uint{bits}_t"
+            # Check if bool
+            if field["length"] == 1 and field["sign"] == "+" and field["scale"] == 1 and field["offset"] == 0:
+                code += "bool"
             else:
-                field_type = f"int{bits}_t"
+                # Check signed
+                if field["sign"] == "+" and field["scale"] > 0 and field["offset"] >= 0:
+                    field_type = f"uint{bits}_t"
+                else:
+                    field_type = f"int{bits}_t"
 
         else:  # Float
             # If direct float assignment, use the exact type
