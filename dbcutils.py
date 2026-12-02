@@ -83,6 +83,7 @@ def parseMsgFields(dbc_file, dbc: dict):
                 dbc[msg_name] = {}
                 # Remove eventual extended can frame bits (29 bits at max)
                 dbc[msg_name]["id"] = msg_id & 0x1FFFFFFF
+                dbc[msg_name]["unmasked_id"] = msg_id
                 dbc[msg_name]["is_extended"] = dbc[msg_name]["id"] != msg_id
                 dbc[msg_name]["length"] = msg_length
                 dbc[msg_name]["sender"] = msg_sender
@@ -228,7 +229,7 @@ def parseValueTables(dbc_file, dbc: dict):
             # Look inside the parsed dbc to find the entry with the same id
             for i in dbc:
                 msg = dbc[i]
-                if msg["id"] == msg_id:
+                if msg["unmasked_id"] == msg_id:
                     # Check that the field is not float
                     if msg["fields"][field_name]["is_float"]:
                         break
@@ -264,7 +265,7 @@ def parseFloatValues(dbc_file, dbc: dict):
             # Assign the float size to the specific field
             for i in dbc:
                 msg = dbc[i]
-                if msg["id"] == msg_id:
+                if msg["unmasked_id"] == msg_id:
                     # Check if the field length is compatible with the float size
                     if msg["fields"][field_name]["length"] != float_size:
                         print_colored(
