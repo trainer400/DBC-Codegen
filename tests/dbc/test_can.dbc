@@ -106,6 +106,14 @@ BO_ 11 TEST_CAN_FD_DIRECT_FLOAT_MUX: 32 Vector__XXX
    SG_ DOUBLE m14 : 5|64@1- (1,0) [0|1] "" Vector__XXX
    SG_ MULTIPLEXOR M : 93|4@0+ (1,0) [0|1] "" Vector__XXX
 
+BO_ 12 TEST_CAN_FD_EXTRA_BYTE_2: 32 Vector__XXX
+   SG_ FIELD_1 : 7|60@0+ (1,0) [0|1] "" Vector__XXX
+   SG_ FIELD_2 : 59|8@0+ (1,0) [0|1] "" Vector__XXX
+
+BO_ 13 TEST_CAN_FD_EXTRA_BYTE_3: 32 Vector__XXX
+   SG_ FIELD_1 : 6|60@0+ (1,0) [0|1] "" Vector__XXX
+   SG_ FIELD_2 : 58|8@0+ (1,0) [0|1] "" Vector__XXX
+
 BA_DEF_ BO_ "GenMsgBackgroundColor" STRING ;
 BA_DEF_ BO_ "GenMsgForegroundColor" STRING ;
 BA_DEF_ BO_ "matchingcriteria" INT 0 0;

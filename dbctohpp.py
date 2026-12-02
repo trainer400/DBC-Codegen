@@ -466,7 +466,7 @@ def addConversionMethodFD(code: str, msg_name: str, msg: dict) -> str:
         to_be_assigned_value = ""
 
         # Check if the field needs the data extension variable
-        if (msg["length"] - cut_byte) > 8 and field["length"] > 56:
+        if (msg["length"] - cut_byte) > 8 and (alignment_shift + field["length"] > 64):
             # Data extension could be needed as the field is > 56 bits.
             # In this branch, the cut_byte is guaranteed to be near the data (not overwritten by the min function).
             if field["endianness"] == 1:
@@ -617,7 +617,7 @@ def addEncodingMethodFd(code: str, msg_name: str, msg: dict) -> str:
             code += f"std::memcpy(&field_data, &double_result_memcpy, sizeof(double));\n"
 
         # Check if the field needs the data extension variable
-        if (msg["length"] - cut_byte) > 8 and field["length"] > 56:
+        if (msg["length"] - cut_byte) > 8 and (alignment_shift + field["length"] > 64):
             if field["endianness"] == 1:
                 # Get the last byte inside the data next
                 code += f"std::memcpy(&result_data, result.data() + {cut_byte}, sizeof(result_data));\n"
