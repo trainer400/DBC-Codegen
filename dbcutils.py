@@ -234,6 +234,11 @@ def parseValueTables(dbc_file, dbc: dict):
                     if msg["fields"][field_name]["is_float"]:
                         break
 
+                    # Check that the field has trivial scaling + offset values.
+                    # Non trivial scale + offset are not supported since the output struct is forcefully int64_t
+                    if abs(msg["fields"][field_name]["offset"]) >= 1e-5 or abs(msg["fields"][field_name]["scale"] - 1) >= 1e-5:
+                        break
+
                     # Add the value table to the message
                     msg["value_tables"][field_name] = values_dict
                     break
