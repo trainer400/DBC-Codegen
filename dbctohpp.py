@@ -186,7 +186,7 @@ def addStruct(code: str, msg_name: str, msg: dict) -> str:
 
             # Check if bool
             if field["length"] == 1 and field["sign"] == "+" and field["scale"] == 1 and field["offset"] == 0:
-                code += "bool"
+                field_type = "bool"
             else:
                 # Check signed
                 if field["sign"] == "+" and field["scale"] > 0 and field["offset"] >= 0:
