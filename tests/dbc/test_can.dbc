@@ -120,6 +120,9 @@ BO_ 14 TEST_CAN_FD_EXTRA_BYTE_3: 32 Vector__XXX
    SG_ FIELD_1 : 6|60@0+ (1,0) [0|1] "" Vector__XXX
    SG_ FIELD_2 : 58|8@0+ (1,0) [0|1] "" Vector__XXX
 
+BO_ 15 TEST_CAN_WIDE_SIGNED_SCALED: 8 Vector__XXX
+   SG_ FIELD_40_BIT_SIGNED_SCALED : 0|40@1- (0.5,0) [-274877906944|274877906943.5] "" Vector__XXX
+
 BA_DEF_ BO_ "GenMsgBackgroundColor" STRING ;
 BA_DEF_ BO_ "GenMsgForegroundColor" STRING ;
 BA_DEF_ BO_ "matchingcriteria" INT 0 0;

@@ -152,7 +152,7 @@ def addTestingMethod(code: str, msg_name: str, msg: dict, class_name: str, inclu
                 if field["sign"] == "+":
                     code += f"test_struct.{field_name} = static_cast<double>({rand_block} & {2**(field['length']) - 1}u) * {field['scale']} + {field['offset']};\n"
                 else:
-                    code += f"test_struct.{field_name} = static_cast<double>(static_cast<int64_t>({rand_block} & {2**(field['length']) - 1}u) - {2**(field['length']) // 2}u) * {field['scale']} + {field['offset']};\n"
+                    code += f"test_struct.{field_name} = static_cast<double>(static_cast<int64_t>({rand_block} & {2**(field['length']) - 1}u) - (static_cast<int64_t>(1) << {field['length']-1})) * {field['scale']} + {field['offset']};\n"
             else:
                 # Different behaviors depending on the field sign
                 # Compute the range that the test value has to follow depending on the scale + offset.
@@ -166,7 +166,7 @@ def addTestingMethod(code: str, msg_name: str, msg: dict, class_name: str, inclu
                 elif field["sign"] == "+":
                     code += f"test_struct.{field_name} = static_cast<int64_t>({rand_block} & {2**(field['length']) - 1}u) * {field['scale']} + {field['offset']};\n"
                 else:
-                    code += f"test_struct.{field_name} = (static_cast<int64_t>({rand_block} & {2**(field['length']) - 1}u) - {(2**(field['length']) // 2)}) * {field['scale']} + {field['offset']};\n"
+                    code += f"test_struct.{field_name} = (static_cast<int64_t>({rand_block} & {2**(field['length']) - 1}u) - (static_cast<int64_t>(1) << {field['length'] - 1})) * {field['scale']} + {field['offset']};\n"
 
     # Encode the message using the code generated library
     code += f"auto encoded_data = dbc_codegen::{class_name}::from{msg_name}ToMsg{fd}(test_struct).value();\n\n"
