@@ -273,10 +273,10 @@ def addConversionMethod(code: str, msg_name: str, msg: dict) -> str:
         # If declared float, extract the value directly by copying the data
         if field["float_size"] == 32:
             code += f"std::memcpy(&float_result_memcpy, &data_res, sizeof(float));\n"
-            code += f"result.{field_name} = float_result_memcpy;\n"
+            code += f"result.{field_name} = float_result_memcpy * {field['scale']} + {field['offset']};\n"
         elif field["float_size"] == 64:
             code += f"std::memcpy(&double_result_memcpy, &data_res, sizeof(double));\n"
-            code += f"result.{field_name} = double_result_memcpy;\n"
+            code += f"result.{field_name} = double_result_memcpy * {field['scale']} + {field['offset']};\n"
         else:
             # In case needed (if the number is expressed with two's complement), extend the sign bit when shifting
             if field["sign"] == "-":
@@ -359,11 +359,11 @@ def addEncodingMethod(code: str, msg_name: str, msg: dict) -> str:
             code += f"field_data = static_cast<uint64_t>({rounded_field}) & {2**field['length'] - 1}u;\n"
         elif field["float_size"] == 32:
             code += f"field_data = 0;\n"
-            code += f"float_result_memcpy = {field_value_ref};\n"
+            code += f"float_result_memcpy = ({field_value_ref} - {field['offset']}) / {field['scale']};\n"
             code += f"std::memcpy(&field_data, &float_result_memcpy, sizeof(float));\n"
         elif field["float_size"] == 64:
             code += f"field_data = 0;\n"
-            code += f"double_result_memcpy = {field_value_ref};\n"
+            code += f"double_result_memcpy = ({field_value_ref} - {field['offset']}) / {field['scale']};\n"
             code += f"std::memcpy(&field_data, &double_result_memcpy, sizeof(double));\n"
 
         if field["endianness"] == 1:  # Little endian
@@ -504,10 +504,10 @@ def addConversionMethodFD(code: str, msg_name: str, msg: dict) -> str:
         # If declared float, extract the value directly by copying the data
         if field["float_size"] == 32:
             code += f"std::memcpy(&float_result_memcpy, &data_res, sizeof(float));\n"
-            code += f"result.{field_name} = float_result_memcpy;\n"
+            code += f"result.{field_name} = float_result_memcpy * {field['scale']} + {field['offset']};\n"
         elif field["float_size"] == 64:
             code += f"std::memcpy(&double_result_memcpy, &data_res, sizeof(double));\n"
-            code += f"result.{field_name} = double_result_memcpy;\n"
+            code += f"result.{field_name} = double_result_memcpy * {field['scale']} + {field['offset']};\n"
         else:
             # In case needed (if the number is expressed with two's complement), extend the sign bit when shifting
             if field["sign"] == "-":
@@ -608,11 +608,11 @@ def addEncodingMethodFd(code: str, msg_name: str, msg: dict) -> str:
             code += f"field_data = static_cast<uint64_t>({rounded_field}) & {2**field['length'] - 1}u;\n"
         elif field["float_size"] == 32:
             code += f"field_data = 0;\n"
-            code += f"float_result_memcpy = {field_value_ref};\n"
+            code += f"float_result_memcpy = ({field_value_ref} - {field['offset']}) / {field['scale']};\n"
             code += f"std::memcpy(&field_data, &float_result_memcpy, sizeof(float));\n"
         elif field["float_size"] == 64:
             code += f"field_data = 0;\n"
-            code += f"double_result_memcpy = {field_value_ref};\n"
+            code += f"double_result_memcpy = ({field_value_ref} - {field['offset']}) / {field['scale']};\n"
             code += f"std::memcpy(&field_data, &double_result_memcpy, sizeof(double));\n"
 
         # Check if the field needs the data extension variable
