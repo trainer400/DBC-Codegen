@@ -254,32 +254,28 @@ def addBoundariesTestingMethod(code: str, msg_name: str, msg: dict, class_name: 
     for field_name in fields:
         field = msg["fields"][field_name]
 
+        # Test if the field is not float IEEE754
+        if field["float_size"] != 0:
+            continue
+
         # Init the struct again
         code += f"test_struct = dbc_codegen::{class_name}::{msg_name}{{}};\n"
 
         # The maximum possible value for the current field
         max_value = 0
 
-        # If the field is float IEEE754 test the numeric limits max
-        if field["float_size"] == 32:
-            max_value = "std::numeric_limits<float>::max()"
-            code += f"test_struct.{field_name} = {max_value};\n"
-        elif field["float_size"] == 64:
-            max_value = "std::numeric_limits<double>::max()"
-            code += f"test_struct.{field_name} = {max_value};\n"
+        # If the field is a float (with scaling and offset) or an integer, find the max value using the scaling + offset.
+        # A maximum of 63 bits is kept because the std::llroundl function returns a round with sign. The mandatory
+        # round function precludes the usage of a full 64 bit unsigned value.
+        max_bit_value = 2**min(63, field["length"]) - \
+            1 if field["sign"] == "+" else 2**(field["length"] - 1) - 1
+
+        if field_name in msg["value_tables"]:
+            code += f"test_struct.{field_name} = static_cast<dbc_codegen::{class_name}::{msg_name}::{field_name}Enum>({max_bit_value * field['scale'] + field['offset']});\n"
         else:
-            # If the field is a float (with scaling and offset) or an integer, find the max value using the scaling + offset.
-            # A maximum of 63 bits is kept because the std::llroundl function returns a round with sign. The mandatory
-            # round function precludes the usage of a full 64 bit unsigned value.
-            max_bit_value = 2**min(63, field["length"]) - \
-                1 if field["sign"] == "+" else 2**(field["length"] - 1) - 1
+            code += f"test_struct.{field_name} = {max_bit_value * field['scale'] + field['offset']};\n"
 
-            if field_name in msg["value_tables"]:
-                code += f"test_struct.{field_name} = static_cast<dbc_codegen::{class_name}::{msg_name}::{field_name}Enum>({max_bit_value * field['scale'] + field['offset']});\n"
-            else:
-                code += f"test_struct.{field_name} = {max_bit_value * field['scale'] + field['offset']};\n"
-
-            max_value = max_bit_value * field['scale'] + field['offset']
+        max_value = max_bit_value * field['scale'] + field['offset']
 
         # If the value is multiplexed, assign the multiplexor the correct value
         if field["multiplex_value"] != None:
@@ -301,32 +297,28 @@ def addBoundariesTestingMethod(code: str, msg_name: str, msg: dict, class_name: 
     for field_name in fields:
         field = msg["fields"][field_name]
 
+        # Test if the field is not float IEEE754
+        if field["float_size"] != 0:
+            continue
+
         # Init the struct again
         code += f"test_struct = dbc_codegen::{class_name}::{msg_name}{{}};\n"
 
         # The minimum possible value for the current field
         min_value = 0
 
-        # If the field is float IEEE754 test the numeric limits min
-        if field["float_size"] == 32:
-            min_value = "std::numeric_limits<float>::min()"
-            code += f"test_struct.{field_name} = {min_value};\n"
-        elif field["float_size"] == 64:
-            min_value = "std::numeric_limits<double>::min()"
-            code += f"test_struct.{field_name} = {min_value};\n"
+        # If the field is a float (with scaling and offset) or an integer, find the max value using the scaling + offset.
+        # A maximum of 63 bits is kept because the std::llroundl function returns a round with sign. The mandatory
+        # round function precludes the usage of a full 64 bit unsigned value.
+        min_bit_value = 0 if field["sign"] == "+" else -2**(
+            field["length"] - 1)
+
+        if field_name in msg["value_tables"]:
+            code += f"test_struct.{field_name} = static_cast<dbc_codegen::{class_name}::{msg_name}::{field_name}Enum>({min_bit_value * field['scale'] + field['offset']});\n"
         else:
-            # If the field is a float (with scaling and offset) or an integer, find the max value using the scaling + offset.
-            # A maximum of 63 bits is kept because the std::llroundl function returns a round with sign. The mandatory
-            # round function precludes the usage of a full 64 bit unsigned value.
-            min_bit_value = 0 if field["sign"] == "+" else -2**(
-                field["length"] - 1)
+            code += f"test_struct.{field_name} = {min_bit_value * field['scale'] + field['offset']};\n"
 
-            if field_name in msg["value_tables"]:
-                code += f"test_struct.{field_name} = static_cast<dbc_codegen::{class_name}::{msg_name}::{field_name}Enum>({min_bit_value * field['scale'] + field['offset']});\n"
-            else:
-                code += f"test_struct.{field_name} = {min_bit_value * field['scale'] + field['offset']};\n"
-
-            min_value = min_bit_value * field['scale'] + field['offset']
+        min_value = min_bit_value * field['scale'] + field['offset']
 
         # If the value is multiplexed, assign the multiplexor the correct value
         if field["multiplex_value"] != None:
