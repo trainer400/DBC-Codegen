@@ -27,6 +27,9 @@
 #include <dbc_codegen/test_can.hpp>
 #include <dbc_utils/dbc_subscriber.hpp>
 
+#include <array>
+#include <stdexcept>
+
 TEST_CASE("test_subscriber_nominal") {
   // Create the subscriber object
   dbc_utils::DBCSubscriber<dbc_codegen::TestCan> subscriber;
@@ -146,4 +149,44 @@ TEST_CASE("test_subscriber_sets_rx_timestamp") {
   subscriber.handleCANFrame(dbc_codegen::TestCan::TEST_CAN_BE::id, encoded_msg->size(), encoded_msg->data(), STAMP);
 
   REQUIRE(received_stamp == STAMP);
+}
+
+TEST_CASE("test_first_nonempty_subscription_receives_matching_frames") {
+  dbc_utils::DBCSubscriber<dbc_codegen::TestCan> subscriber;
+
+  int first = 0, second = 0;
+  subscriber.subscribeToMsg<dbc_codegen::TestCan::TEST_CAN_LE>({});
+  subscriber.subscribeToMsg<dbc_codegen::TestCan::TEST_CAN_LE>([&](const dbc_codegen::TestCan::TEST_CAN_LE &) { first++; });
+  subscriber.subscribeToMsg<dbc_codegen::TestCan::TEST_CAN_LE>([&](const dbc_codegen::TestCan::TEST_CAN_LE &) { second++; });
+
+  std::array<uint8_t, 8> wire{};
+  subscriber.handleCANFrame(0x700, wire.size(), wire.data(), 0);
+
+  REQUIRE(first == 0);
+  
+  subscriber.handleCANFrame(dbc_codegen::TestCan::TEST_CAN_LE::id, wire.size(), wire.data(), 0);
+  
+  REQUIRE(first == 1);
+  REQUIRE(second == 0);
+}
+
+TEST_CASE("test_callback_exceptions_allow subsequent_frame_delivery") {
+  dbc_utils::DBCSubscriber<dbc_codegen::TestCan> subscriber;
+
+  int calls = 0;
+  subscriber.subscribeToMsg<dbc_codegen::TestCan::TEST_CAN_LE>([&](const dbc_codegen::TestCan::TEST_CAN_LE &) {
+    calls++;
+
+    // Throw exceptions that must be intercepted by the subscriber module
+    if (calls == 1)
+      throw std::runtime_error("first delivery");
+    if (calls == 2)
+      throw 2;
+  });
+
+  std::array<uint8_t, 8> wire{};
+  for (int i = 0; i < 3; i++)
+    REQUIRE_NOTHROW(subscriber.handleCANFrame(dbc_codegen::TestCan::TEST_CAN_LE::id, wire.size(), wire.data(), 0));
+
+  REQUIRE(calls == 3);
 }
