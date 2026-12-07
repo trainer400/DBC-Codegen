@@ -84,9 +84,6 @@ public:
   /**
    * @brief Method that ultimately decodes the CAN/CANFd frame and calls
    * the respective callback if present
-   *
-   * @warning The generated decoder reads an eight-byte buffer minimum even when the message
-   * defined in the DBC file has a shorter payload. Ensure to pass at least an 8 byte valid data ptr
    */
   void handleCANFrame(uint32_t p_id, uint32_t p_data_size, const uint8_t *p_data, uint64_t p_stamp);
 
@@ -121,9 +118,8 @@ void DBCSubscriber<CodegenClass>::subscribeToMsg(std::function<void(const Msg &)
                              return;
 
                            // Avoid mismatch between the actual buffer data size and
-                           // the Msg expected one. This way a potential buffer overflow is avoided.
-                           // Additionally enforce the minimum 8 bytes data size
-                           if (data_size < std::max<uint32_t>(8, Msg::encoded_data_size))
+                           // the Msg expected one
+                           if (data_size < Msg::encoded_data_size)
                              return;
 
                            // Decode the CAN data with the codegen. The template keyword

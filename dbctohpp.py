@@ -226,11 +226,11 @@ def addStruct(code: str, msg_name: str, msg: dict) -> str:
 
 def addConversionMethod(code: str, msg_name: str, msg: dict) -> str:
     # Create the function signature
-    code += f"static inline {msg_name} fromMsgTo{msg_name}(const uint8_t can_msg[8])" + "{\n"
+    code += f"static inline {msg_name} fromMsgTo{msg_name}(const uint8_t * can_msg)" + "{\n"
 
     # Create both the little-endian data and the big-endian one
     code += f"uint64_t data = 0;\n"
-    code += f"std::memcpy(&data, can_msg, sizeof(data));\n"
+    code += f"std::memcpy(&data, can_msg, {msg['length']});\n"
 
     code += f"uint64_t data_rev = data, data_res = 0;\n"
     code += f"float float_result_memcpy = 0;\n"
@@ -756,8 +756,7 @@ def buildHppFile(dbc: dict, class_name: str, include_ros2: bool = False) -> str:
     for msg in dbc:
         output_string = addStruct(output_string, msg, dbc[msg])
         if dbc[msg]["length"] <= 8:
-            # Can messages under 8 bytes belong to the standard can handler. The standard can message handler
-            # expects 8 bytes data (even for lengths < 8 bytes).
+            # Can messages under 8 bytes belong to the standard can handler
             output_string = addConversionMethod(output_string, msg, dbc[msg])
             output_string = addEncodingMethod(output_string, msg, dbc[msg])
 

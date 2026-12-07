@@ -94,8 +94,6 @@ subscriber.handleCANFrame(msg_id, encoded_msg->size(), encoded_msg->data(), 1234
 ```
 Call the `handleCANFrame` method whenever the CAN driver receives a data frame. The method accepts the frame's numeric ID, actual payload length in bytes, pointer to the payload, and reception timestamp, in that order. The timestamp unit is application-defined, and the payload buffer must remain valid until the method returns.
 
-<b>Note</b>: For CAN frames, the generated decoder reads an eight-byte buffer even when the message defined in the DBC file has a shorter payload. Therefore, ensure that at least eight bytes are readable from the payload pointer and that the passed size is at least 8 bytes.
-
 In the example above, `handleCANFrame` looks up the registered callback associated with CAN ID 7. The corresponding handler performs the following operations:
 - Verifies that the received payload length is at least Message::encoded_data_size;
 - Decodes the payload by invoking TestCan::decodeFromMsg<Message>();

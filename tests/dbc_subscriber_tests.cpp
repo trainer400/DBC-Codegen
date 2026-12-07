@@ -101,13 +101,13 @@ TEST_CASE("test_subscriber_rejects_short_can_data") {
   REQUIRE(encoded_msg.has_value());
 
   // Every size below the required one is rejected
-  for (uint32_t data_size = 0; data_size < 8; data_size++) {
+  for (uint32_t data_size = 0; data_size < dbc_codegen::TestCan::TEST_CAN_LE::encoded_data_size; data_size++) {
     CAPTURE(data_size);
     subscriber.handleCANFrame(dbc_codegen::TestCan::TEST_CAN_LE::id, data_size, encoded_msg->data(), 0);
     REQUIRE_FALSE(msg_received);
   }
 
-  subscriber.handleCANFrame(dbc_codegen::TestCan::TEST_CAN_LE::id, 8, encoded_msg->data(), 0);
+  subscriber.handleCANFrame(dbc_codegen::TestCan::TEST_CAN_LE::id, dbc_codegen::TestCan::TEST_CAN_LE::encoded_data_size, encoded_msg->data(), 0);
   REQUIRE(msg_received);
 }
 
