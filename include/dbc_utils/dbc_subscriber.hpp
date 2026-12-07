@@ -50,7 +50,7 @@ concept TypeWithID = requires(T t) {
  * to expect decodeFromMsg a static templated function
  */
 template <typename T>
-concept CodegenClassType = requires(uint8_t *data) {
+concept CodegenClassType = requires(const uint8_t *data) {
   { T::template decodeFromMsg<int>(data) };
 };
 
@@ -88,11 +88,11 @@ public:
    * @warning The generated decoder reads an eight-byte buffer minimum even when the message
    * defined in the DBC file has a shorter payload. Ensure to pass at least an 8 byte valid data ptr
    */
-  void handleCANFrame(uint32_t p_id, uint32_t p_data_size, uint8_t *p_data, uint64_t p_stamp);
+  void handleCANFrame(uint32_t p_id, uint32_t p_data_size, const uint8_t *p_data, uint64_t p_stamp);
 
 private:
   // Callback function map + mutex
-  std::map<uint32_t, std::function<void(uint32_t, uint8_t *, uint64_t)>> m_callback_map;
+  std::map<uint32_t, std::function<void(uint32_t, const uint8_t *, uint64_t)>> m_callback_map;
   std::mutex m_callback_mutex;
 };
 
@@ -115,7 +115,7 @@ void DBCSubscriber<CodegenClass>::subscribeToMsg(std::function<void(const Msg &)
     return;
 
   // Add the new callback to the map
-  m_callback_map.insert({ Msg::id, [=](uint32_t data_size, uint8_t *data, uint64_t stamp) {
+  m_callback_map.insert({ Msg::id, [=](uint32_t data_size, const uint8_t *data, uint64_t stamp) {
                            // Dischard non valid pointers
                            if (data == nullptr)
                              return;
@@ -138,9 +138,9 @@ void DBCSubscriber<CodegenClass>::subscribeToMsg(std::function<void(const Msg &)
 }
 
 template <CodegenClassType CodegenClass>
-void DBCSubscriber<CodegenClass>::handleCANFrame(uint32_t p_id, uint32_t p_data_size, uint8_t *p_data, uint64_t p_stamp) {
+void DBCSubscriber<CodegenClass>::handleCANFrame(uint32_t p_id, uint32_t p_data_size, const uint8_t *p_data, uint64_t p_stamp) {
   // Create the actual callback to launch
-  std::function<void(uint32_t, uint8_t *, uint64_t)> callback;
+  std::function<void(uint32_t, const uint8_t *, uint64_t)> callback;
 
   // Lock the map mutex and verify that the callback function exists
   {

@@ -102,10 +102,10 @@ def parseDBC(args: dict):
 def specializeDecodingFunction(code: str, msg_name: str, msg: dict, class_name: str) -> str:
     # Create the decoding templated function specialization
     if (msg["length"] > 8):
-        code += f"template <> inline {class_name}::{msg_name} {class_name}::decodeFromMsg(uint8_t * data)" + \
+        code += f"template <> inline {class_name}::{msg_name} {class_name}::decodeFromMsg(const uint8_t * data)" + \
             "{ return fromMsgTo" + msg_name + "Fd(data);}\n"
     else:
-        code += f"template <> inline {class_name}::{msg_name} {class_name}::decodeFromMsg(uint8_t * data)" + \
+        code += f"template <> inline {class_name}::{msg_name} {class_name}::decodeFromMsg(const uint8_t * data)" + \
             "{ return fromMsgTo" + msg_name + "(data);}\n"
 
     return code
@@ -226,7 +226,7 @@ def addStruct(code: str, msg_name: str, msg: dict) -> str:
 
 def addConversionMethod(code: str, msg_name: str, msg: dict) -> str:
     # Create the function signature
-    code += f"static inline {msg_name} fromMsgTo{msg_name}(uint8_t can_msg[8])" + "{\n"
+    code += f"static inline {msg_name} fromMsgTo{msg_name}(const uint8_t can_msg[8])" + "{\n"
 
     # Create both the little-endian data and the big-endian one
     code += f"uint64_t data = 0;\n"
@@ -417,7 +417,7 @@ def addConversionMethodFD(code: str, msg_name: str, msg: dict) -> str:
         return code
 
     # Create the function signature
-    code += f"static inline {msg_name} fromMsgTo{msg_name}Fd(uint8_t * can_msg)" + "{\n"
+    code += f"static inline {msg_name} fromMsgTo{msg_name}Fd(const uint8_t * can_msg)" + "{\n"
 
     # Create the array that stores the big_endian version
     code += f"uint8_t data_rev[{msg['length']}];\n"
@@ -718,7 +718,7 @@ def addDefaultDecodingFunction(code: str) -> str:
     // This templated function is the specialized for every can dbc message, creating a way to decode every
     // message type. The default behavior (no specialization detected) does not compile.
     template <typename T>
-    static inline T decodeFromMsg(uint8_t * data){
+    static inline T decodeFromMsg(const uint8_t * data){
         throw std::runtime_error("The requested data type is not present in this DBC file!");
     }\n
     '''
