@@ -107,7 +107,8 @@ def parseDBC(args: dict):
 def addFloatComparisonFunction(code: str) -> str:
     code += """
       static bool approximatelyEqual(double a, double b, double epsilon) {
-        return std::fabs(a - b) <= ((std::fabs(a) < std::fabs(b) ? std::fabs(b) : std::fabs(a)) * epsilon);
+        double module = std::max(std::fabs(a), std::fabs(b));
+        return std::fabs(a - b) <= std::max(module * epsilon, std::fabs(epsilon));
       }\n
     """
 
