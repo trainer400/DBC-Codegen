@@ -191,6 +191,7 @@ def parseMsgFields(dbc_file, dbc: dict):
                 if field["is_multiplexor"] and (round(field["scale"]) != 1 or round(field["offset"]) != 0):
                     print_colored(
                         f"[Parser] Invalid field scale/offset {field_name}: a multiplexor with custom scale/offset values is not supported, skipping!", Color.YELLOW, True)
+                    continue
 
                 # Add the parsed field into the dbc struct
                 dbc[current_msg_name]["fields"][field_name] = field
