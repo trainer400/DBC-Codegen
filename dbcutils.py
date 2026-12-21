@@ -52,8 +52,13 @@ def print_colored(text: str, color: Color = Color.DEFAULT, bold: bool = False) -
     print(f"\033[{bold_code}{color.value}m{text}\033[0m", file=sys.stderr)
 
 
+def approximatelyEqual(a, b, rel_tol=1e-09, abs_tol=0.0):
+    return abs(a-b) <= max(rel_tol * max(abs(a), abs(b)), abs_tol)
+
+
 def parseMsgFields(dbc_file, dbc: dict):
     current_msg_name = None
+    msg_length = 0
 
     # Parse the messages IDs and fields
     for line in dbc_file:
@@ -149,8 +154,8 @@ def parseMsgFields(dbc_file, dbc: dict):
                 field["float_size"] = 0
 
                 # Check if float and in case not change scale and offset types
-                is_float = field["scale"] != int(
-                    field["scale"]) or field["offset"] != int(field["offset"])
+                is_float = (not approximatelyEqual(field["scale"], round(field["scale"]), 1e-9, 1e-9)) or (
+                    not approximatelyEqual(field["offset"], round(field["offset"]), 1e-9, 1e-9))
 
                 field["is_float"] = is_float
 
@@ -182,6 +187,10 @@ def parseMsgFields(dbc_file, dbc: dict):
                     print_colored(
                         f"[Parser] Invalid field length {field_name} ({current_msg_name}): {field['length']}, skipping!", Color.YELLOW, True)
                     continue
+
+                if field["is_multiplexor"] and (round(field["scale"]) != 1 or round(field["offset"]) != 0):
+                    print_colored(
+                        f"[Parser] Invalid field scale/offset {field_name}: a multiplexor with custom scale/offset values is not supported, skipping!", Color.YELLOW, True)
 
                 # Add the parsed field into the dbc struct
                 dbc[current_msg_name]["fields"][field_name] = field
