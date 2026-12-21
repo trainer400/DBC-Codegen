@@ -40,5 +40,5 @@ $(UNIT_TESTS_DBC): $(SOURCE) $(HEADER)
 $(SUBSCRIBER_EXAMPLE): example/example_subscriber.cpp include/dbc_utils/dbc_subscriber.hpp $(HEADER)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -std=c++20 -Iinclude -I$(OUT) $< $(LDFLAGS) $(LDLIBS) -o $@
 
-$(TEST_RUNNER): $(TEST_SOURCES) $(TEST_DIRS) $(HEADER) include/dbc_utils/dbc_subscriber.hpp Makefile
+$(TEST_RUNNER): $(TEST_SOURCES) $(HEADER) include/dbc_utils/dbc_subscriber.hpp Makefile
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -std=c++20 -Iinclude -I$(OUT) $(CATCH2_CFLAGS) $(TEST_SOURCES) $(LDFLAGS) $(CATCH2_LIBS) $(LDLIBS) -o $@
