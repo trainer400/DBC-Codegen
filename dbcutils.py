@@ -173,7 +173,7 @@ def parseMsgFields(dbc_file, dbc: dict):
                     field["offset"] = int(field["offset"])
                     field["scale"] = int(field["scale"])
 
-                if field["start_bit"] >= msg_length * 8 or field["start_bit"] < 0:
+                if field["start_bit"] >= msg_length * 8 or field["start_bit"] < 0 or field["start_bit"] + field["length"] > msg_length * 8:
                     print_colored(
                         f"[Parser] Invalid start bit {field_name} ({current_msg_name}): {field["start_bit"]}", Color.YELLOW, True)
                     continue
