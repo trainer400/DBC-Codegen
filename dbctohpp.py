@@ -175,7 +175,7 @@ def addStruct(code: str, msg_name: str, msg: dict) -> str:
 
         # Check if enum, int or float
         if f in msg["value_tables"].keys():  # Enum
-            field_type = f"{f}Enum"
+            field_type = f"{msg_name}::{f}Enum"
         elif not field["is_float"]:  # Int
             # Check int bits. Assign max length in order to cover all the possibilities
             bits = 64
