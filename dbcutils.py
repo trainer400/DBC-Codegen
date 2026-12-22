@@ -23,6 +23,7 @@
 
 from enum import Enum
 from pathlib import Path
+from decimal import Decimal
 import re
 
 import sys
@@ -50,10 +51,6 @@ class Color(Enum):
 def print_colored(text: str, color: Color = Color.DEFAULT, bold: bool = False) -> None:
     bold_code = "1;" if bold else ""
     print(f"\033[{bold_code}{color.value}m{text}\033[0m", file=sys.stderr)
-
-
-def approximatelyEqual(a, b, rel_tol=1e-09, abs_tol=0.0):
-    return abs(a-b) <= max(rel_tol * max(abs(a), abs(b)), abs_tol)
 
 
 def parseMsgFields(dbc_file, dbc: dict):
@@ -153,9 +150,13 @@ def parseMsgFields(dbc_file, dbc: dict):
                 field["receiver"] = split[7 + multiplex_signal]
                 field["float_size"] = 0
 
-                # Check if float and in case not change scale and offset types
-                is_float = (not approximatelyEqual(field["scale"], round(field["scale"]), 1e-9, 1e-9)) or (
-                    not approximatelyEqual(field["offset"], round(field["offset"]), 1e-9, 1e-9))
+                # Check if float by using decimals to compare exactly the rounded number with the original one
+                scale_decimal = Decimal(
+                    split[4 + multiplex_signal].replace("(", "").replace(")", "").split(",")[0].lower())
+                offset_decimal = Decimal(
+                    split[4 + multiplex_signal].replace("(", "").replace(")", "").split(",")[1].lower())
+                is_float = scale_decimal != scale_decimal.to_integral_value(
+                ) or offset_decimal != offset_decimal.to_integral_value()
 
                 field["is_float"] = is_float
 
