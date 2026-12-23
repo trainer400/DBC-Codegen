@@ -202,7 +202,7 @@ def addTestingMethod(code: str, msg_name: str, msg: dict, class_name: str, inclu
 
         # If multiplexing value, add if statement to check wether the multiplexor is equal to the multiplex value
         if field["multiplex_value"] != None:
-            code += f"if (test_struct.{msg['multiplexor']} == {field['multiplex_value']})" + "{\n"
+            code += f"if (static_cast<int64_t>(test_struct.{msg['multiplexor']}) == {field['multiplex_value']})" + "{\n"
             code += require_statement
             code += "}\n"
         else:
@@ -243,7 +243,11 @@ def addBoundariesTestingMethod(code: str, msg_name: str, msg: dict, class_name: 
 
             # If the value is multiplexed, assign the multiplexor the correct value
             if field["multiplex_value"] != None:
-                code += f"test_struct.{msg['multiplexor']} = {field['multiplex_value']};\n"
+                # In case the multiplexor is a enum, cast the value to the corresponding enum class
+                if msg['multiplexor'] in msg["value_tables"]:
+                    code += f"test_struct.{msg['multiplexor']} = static_cast<dbc_codegen::{class_name}::{msg_name}::{msg['multiplexor']}Enum>({field['multiplex_value']});\n"
+                else:
+                    code += f"test_struct.{msg['multiplexor']} = {field['multiplex_value']};\n"
 
             # Require the encoding method to fail
             code += f"encoded_data = dbc_codegen::{class_name}::from{msg_name}ToMsg{fd}(test_struct);\n"
@@ -279,20 +283,25 @@ def addBoundariesTestingMethod(code: str, msg_name: str, msg: dict, class_name: 
         max_value = max_bit_value * field['scale'] + field['offset']
 
         # If the value is multiplexed, assign the multiplexor the correct value
+        optional = ""
         if field["multiplex_value"] != None:
-            code += f"test_struct.{msg['multiplexor']} = {field['multiplex_value']};\n"
-            field_name = field_name + ".value()"
+            # In case the multiplexor is a enum, cast the value to the corresponding enum class
+            if msg['multiplexor'] in msg["value_tables"]:
+                code += f"test_struct.{msg['multiplexor']} = static_cast<dbc_codegen::{class_name}::{msg_name}::{msg['multiplexor']}Enum>({field['multiplex_value']});\n"
+            else:
+                code += f"test_struct.{msg['multiplexor']} = {field['multiplex_value']};\n"
+            optional = ".value()"
 
         # Encode the data and verify that the value is correct
         code += f"encoded_data = dbc_codegen::{class_name}::from{msg_name}ToMsg{fd}(test_struct);\n"
         code += f"decoded_data = dbc_codegen::{class_name}::fromMsgTo{msg_name}{fd}(encoded_data.value().data());\n"
 
         if field["is_float"]:
-            code += f"REQUIRE(approximatelyEqual(decoded_data.{field_name}, {max_value},  0.000001f));\n"
+            code += f"REQUIRE(approximatelyEqual(decoded_data.{field_name}{optional}, {max_value},  0.000001f));\n"
         elif field_name in msg["value_tables"]:
-            code += f"REQUIRE(static_cast<int64_t>(decoded_data.{field_name}) == {max_value});\n"
+            code += f"REQUIRE(static_cast<int64_t>(decoded_data.{field_name}{optional}) == {max_value});\n"
         else:
-            code += f"REQUIRE(decoded_data.{field_name} == {max_value});\n"
+            code += f"REQUIRE(decoded_data.{field_name}{optional} == {max_value});\n"
 
     # Add the min test for every value
     for field_name in fields:
@@ -322,20 +331,25 @@ def addBoundariesTestingMethod(code: str, msg_name: str, msg: dict, class_name: 
         min_value = min_bit_value * field['scale'] + field['offset']
 
         # If the value is multiplexed, assign the multiplexor the correct value
+        optional = ""
         if field["multiplex_value"] != None:
-            code += f"test_struct.{msg['multiplexor']} = {field['multiplex_value']};\n"
-            field_name = field_name + ".value()"
+            # In case the multiplexor is a enum, cast the value to the corresponding enum class
+            if msg['multiplexor'] in msg["value_tables"]:
+                code += f"test_struct.{msg['multiplexor']} = static_cast<dbc_codegen::{class_name}::{msg_name}::{msg['multiplexor']}Enum>({field['multiplex_value']});\n"
+            else:
+                code += f"test_struct.{msg['multiplexor']} = {field['multiplex_value']};\n"
+            optional = ".value()"
 
         # Encode the data and verify that the value is correct
         code += f"encoded_data = dbc_codegen::{class_name}::from{msg_name}ToMsg{fd}(test_struct);\n"
         code += f"decoded_data = dbc_codegen::{class_name}::fromMsgTo{msg_name}{fd}(encoded_data.value().data());\n"
 
         if field["is_float"]:
-            code += f"REQUIRE(approximatelyEqual(decoded_data.{field_name}, {min_value},  0.000001f));\n"
+            code += f"REQUIRE(approximatelyEqual(decoded_data.{field_name}{optional}, {min_value},  0.000001f));\n"
         elif field_name in msg["value_tables"]:
-            code += f"REQUIRE(static_cast<int64_t>(decoded_data.{field_name}) == {min_value});\n"
+            code += f"REQUIRE(static_cast<int64_t>(decoded_data.{field_name}{optional}) == {min_value});\n"
         else:
-            code += f"REQUIRE(decoded_data.{field_name} == {min_value});\n"
+            code += f"REQUIRE(decoded_data.{field_name}{optional} == {min_value});\n"
 
     code += "}\n\n"
     return code

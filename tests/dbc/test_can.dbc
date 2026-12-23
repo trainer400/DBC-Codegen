@@ -123,6 +123,14 @@ BO_ 14 TEST_CAN_FD_EXTRA_BYTE_3: 32 Vector__XXX
 BO_ 15 TEST_CAN_WIDE_SIGNED_SCALED: 8 Vector__XXX
    SG_ FIELD_40_BIT_SIGNED_SCALED : 0|40@1- (0.5,0) [-274877906944|274877906943.5] "" Vector__XXX
 
+BO_ 16 TEST_MULTIPLEXOR_ENUM: 8 Node
+ SG_ SELECTOR M : 0|3@1+ (1,0) [0|7] "" Node
+ SG_ SELECTED m1 : 8|8@1+ (1,0) [0|255] "" Node
+
+BO_ 17 TEST_MULTIPLEXOR_ENUM_FD: 16 Node
+ SG_ SELECTOR M : 0|3@1+ (1,0) [0|7] "" Node
+ SG_ SELECTED m2 : 8|8@1+ (1,0) [0|255] "" Node
+
 BA_DEF_ BO_ "GenMsgBackgroundColor" STRING ;
 BA_DEF_ BO_ "GenMsgForegroundColor" STRING ;
 BA_DEF_ BO_ "matchingcriteria" INT 0 0;
@@ -131,6 +139,10 @@ BA_DEF_DEF_ "GenMsgBackgroundColor" "#ffffff";
 BA_DEF_DEF_ "GenMsgForegroundColor" "#000000";
 BA_DEF_DEF_ "matchingcriteria" 0;
 BA_DEF_DEF_ "filterlabeling" 0;
+
+VAL_ 16 SELECTOR 1 "Active" 0 "Idle" ;
+VAL_ 16 SELECTED 10 "Test1" 1 "Test2" ;
+VAL_ 17 SELECTOR 2 "Active" 0 "Idle" ;
 
 SIG_VALTYPE_ 10 FLOAT : 1;
 SIG_VALTYPE_ 11 FLOAT : 1;

@@ -253,7 +253,7 @@ def addConversionMethod(code: str, msg_name: str, msg: dict) -> str:
 
         # Add guarding if statement if the current field is under multiplex
         if field["multiplex_value"] != None:
-            code += f"if(result.{msg['multiplexor']} == {field['multiplex_value']})" + "{"
+            code += f"if(static_cast<int64_t>(result.{msg['multiplexor']}) == {field['multiplex_value']})" + "{"
 
         # Store the to be assigned final value in this intermediate variable
         # such that if necessary the output value can be casted later
@@ -325,7 +325,7 @@ def addEncodingMethod(code: str, msg_name: str, msg: dict) -> str:
 
         # Add guarding if statement if the current field is under multiplex
         if field["multiplex_value"] != None:
-            code += f"if(data.{msg['multiplexor']} == {field['multiplex_value']})" + "{"
+            code += f"if(static_cast<int64_t>(data.{msg['multiplexor']}) == {field['multiplex_value']})" + "{"
 
         # Create the unsigned value that has to be written in the data buffer
         field_value_ref = f"data.{field_name}" if field[
@@ -451,7 +451,7 @@ def addConversionMethodFD(code: str, msg_name: str, msg: dict) -> str:
 
         # Add guarding if statement if the current field is under multiplex
         if field["multiplex_value"] != None:
-            code += f"if(result.{msg['multiplexor']} == {field['multiplex_value']})" + "{"
+            code += f"if(static_cast<int64_t>(result.{msg['multiplexor']}) == {field['multiplex_value']})" + "{"
 
         # To extract the field, cut the array
         cut_byte = field["start_bit"] // 8
@@ -567,7 +567,7 @@ def addEncodingMethodFd(code: str, msg_name: str, msg: dict) -> str:
 
         # Add guarding if statement if the current field is under multiplex
         if field["multiplex_value"] != None:
-            code += f"if(data.{msg['multiplexor']} == {field['multiplex_value']})" + "{"
+            code += f"if(static_cast<int64_t>(data.{msg['multiplexor']}) == {field['multiplex_value']})" + "{"
 
         # To extract the field, cut the array
         cut_byte = field["start_bit"] // 8
